@@ -1,0 +1,221 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1·S5 액터 틱 비용 줄이기",
+   "why": "두 구간에 걸쳐 200프레임 동안 액터 틱과 틱 수가 평소보다 크게 늘어, 반복적인 게임 스레드 병목으로 보입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "TickActors 시간과 전체 틱 수가 모두 기준보다 크게 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.98,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "틱을 수행하는 액터를 프로파일링해 불필요한 틱을 비활성화하거나 주기를 낮춘 뒤 게임 스레드 시간을 비교하세요."
+    },
+    {
+     "segment_id": "S5",
+     "cause": "actor_tick",
+     "explanation": "이 구간에서도 TickActors 시간과 전체 틱 수가 크게 증가해 같은 유형의 병목이 반복됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 18.87,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2628.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "틱을 수행하는 액터를 프로파일링해 불필요한 틱을 비활성화하거나 주기를 낮춘 뒤 게임 스레드 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2·S6 TSR·후처리 GPU 비용 최적화",
+   "why": "두 구간 모두 100프레임 이어졌고 TSR 및 SSAO GPU 비용이 기준보다 상승해, 반복되는 후처리 비용을 줄일 여지가 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution과 SSAO 시간이 모두 크게 늘어 GPU 부담 증가에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.35,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해상도와 TSR 품질, SSAO 설정을 각각 바꿔 GPU 시간을 비교해 어떤 설정이 주된 부담인지 확인하세요."
+    },
+    {
+     "segment_id": "S6",
+     "cause": "resolution_post",
+     "explanation": "S2와 마찬가지로 TSR 및 SSAO GPU 시간이 기준보다 크게 증가했습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 11.5,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.18,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해상도와 TSR 품질, SSAO 설정을 각각 바꿔 GPU 시간을 비교해 어떤 설정이 주된 부담인지 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2·S6 GPU 조명 비용 점검",
+   "why": "두 구간에서 조명 GPU 비용이 반복해서 증가했습니다. 연속 프레임 구간의 부담이므로 조명 설정을 별도로 점검할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 기준보다 크게 증가해 조명 렌더링 비용이 상승했습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "동적 조명과 영향 범위를 하나씩 줄여 GPU/Lights 시간이 감소하는지 확인하세요."
+    },
+    {
+     "segment_id": "S6",
+     "cause": "shadows_lights",
+     "explanation": "이 구간에서도 GPU/Lights 시간이 기준보다 크게 증가했습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.65,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "동적 조명과 영향 범위를 하나씩 줄여 GPU/Lights 시간이 감소하는지 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 렌더 드로콜 수 급증 조사",
+   "why": "102프레임 동안 렌더 스레드 구간이 예산을 넘었고, 드로콜 및 그려진 프리미티브 수가 함께 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "draw_calls",
+     "explanation": "RHI 드로콜, 베이스패스 드로콜, 프리미티브 수가 모두 기준보다 급증해 렌더 스레드의 드로콜 처리 부담이 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "DrawCall/Basepass",
+       "segment": 7405.0,
+       "baseline": 1.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      }
+     ],
+     "next_check": "해당 구간의 오브젝트별 드로콜과 프리미티브 기여도를 찾아 인스턴싱, 메시 병합 또는 가시성 컬링을 적용한 뒤 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 단일 프레임 WorldTickMisc·GC 원인 분리",
+   "why": "한 프레임의 초과 시간은 짧게 이어진 구간보다 지속 프레임 수가 적지만, WorldTickMisc와 GC 양쪽에서 큰 이상이 관측돼 우선 분해 조사가 필요합니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc 시간이 기준보다 크게 증가했지만, 이 지표만으로 구체적인 원인은 판별할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 182.37,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "519프레임의 상세 트레이스를 열어 WorldTickMisc 내부 작업과 동기 대기를 확인하세요."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "garbage_collection",
+     "explanation": "GC 발생 횟수와 GC 시간이 기준보다 증가해 해당 프레임에 가비지 컬렉션이 수행된 것이 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.96,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 15.57,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전의 할당량과 수집 대상 규모를 추적해 수집 유발 요인을 확인하고 수집 빈도 및 대상 규모를 줄이세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 26,
+ "budget": 36,
+ "usage": {
+  "input": 28973,
+  "cached": 19853,
+  "output": 6031
+ },
+ "cost": 0.00412603,
+ "seconds": 35.889270067214966,
+ "capture": "capture_g",
+ "repeat": 2,
+ "score": {
+  "planted": 6,
+  "found": 6,
+  "wrong": 2,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ],
+   [
+    "S6",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 17,
+  "evidence": 17
+ }
+}

@@ -1,0 +1,159 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S2 액터 틱 비용 낮추기",
+   "why": "160프레임 동안 예산을 넘겼고, 액터 틱 비용이 평소보다 크게 증가해 지속적인 초과의 직접 원인으로 보입니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "TickActors가 크게 늘었지만 RenderThread의 대기 시간은 원인이 아니라 게임 스레드 작업을 기다린 결과로 봅니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "틱이 오래 걸리는 액터와 프레임마다 반복되는 작업을 찾아 프로파일링하고 불필요한 틱을 줄이세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 드로콜·가시성 작업 줄이기",
+   "why": "202프레임 동안 초과가 이어졌고, 드로콜과 처리 프리미티브가 평소보다 크게 늘어 전체 영향이 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "draw_calls",
+     "explanation": "드로콜과 프리미티브 수가 급증했고 GPU의 오클루전 테스트 비용도 상승했습니다. DrawSceneCommand_StartDelay와 Visibility 대기는 원인으로 간주하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      },
+      {
+       "column": "GPU/BeginOcclusionTests",
+       "segment": 1.89,
+       "baseline": 0.29
+      }
+     ],
+     "next_check": "해당 구간의 메시·컴포넌트별 드로콜을 추적해 불필요한 렌더 항목을 줄이고 인스턴싱이나 컬링을 적용하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 TSR 후처리 비용 줄이기",
+   "why": "100프레임 동안 초과가 이어졌으며, TSR 비용 증가가 이 구간 GPU 시간 상승에서 가장 큰 항목입니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution 비용이 평소보다 크게 늘어 GPU 병목에 기여했습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 입력 해상도와 품질 설정을 조정해 GPU 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 조명 비용 점검",
+   "why": "S4의 장시간 초과에서 조명 비용도 평소보다 증가해, TSR 최적화와 별도로 확인할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 비용이 증가했습니다. 제공된 지표만으로 그림자 비용 증가까지 확인되지는 않아 조명 원인으로 한정합니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "해당 구간의 활성 조명과 조명별 GPU 비용을 확인해 불필요한 동적 조명을 줄이세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 가비지 컬렉션 히치 완화",
+   "why": "한 프레임에서 매우 큰 히치가 발생했습니다. 반복되지는 않았지만 단일 프레임의 영향이 커서 별도로 점검해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션 시간이 증가했고 해당 프레임에 GC 이벤트도 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.36,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전의 할당량과 수집 대상 변화를 확인하고 수집 빈도 및 작업 분산을 점검하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 WorldTickMisc 초과 원인 추적",
+   "why": "같은 프레임에서 WorldTickMisc도 크게 늘었지만, 제공된 지표만으로 구체적인 원인을 판별할 수 없습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc의 시간이 크게 증가했으나 액터 틱이나 다른 분류된 원인으로 단정할 근거는 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 168.86,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "해당 프레임의 WorldTickMisc 하위 작업을 트레이스로 분해하고 로딩이나 기타 동기 작업 여부를 확인하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 22,
+ "budget": 22,
+ "usage": {
+  "input": 22524,
+  "cached": 15711,
+  "output": 3660
+ },
+ "cost": 0.00266841,
+ "seconds": 25.20739483833313,
+ "capture": "capture_h",
+ "repeat": 2,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S4",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 9,
+  "evidence": 9
+ }
+}

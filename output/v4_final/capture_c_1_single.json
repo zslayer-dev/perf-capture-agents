@@ -1,0 +1,79 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "TSR·후처리 GPU 비용 최적화",
+   "why": "180프레임 동안 이어진 예산 초과 구간에서 TSR 비용 증가가 가장 커 우선 확인합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution과 SSAO 시간이 평소보다 크게 늘어 화면 해상도·후처리 비용이 주된 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "동일 장면에서 TSR 품질·화면 비율 설정을 낮춰 비교하고, SSAO를 끈 경우의 GPU 시간도 측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 비용 최적화",
+   "why": "같은 180프레임 구간에서 GPU 조명 패스도 증가해 TSR·후처리와 별도로 점검할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 평소보다 늘어 조명 처리 비용이 증가했습니다. 다만 ShadowDepths 드로콜은 증가하지 않아 그림자 비용 증가로 단정할 근거는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "동일 장면에서 조명 수와 동적 조명 설정을 하나씩 줄여 GPU/Lights 시간이 어떻게 변하는지 확인하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 12710,
+  "cached": 10395,
+  "output": 1681
+ },
+ "cost": 0.00117595,
+ "seconds": 14.915245771408081,
+ "capture": "capture_c",
+ "repeat": 1,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 4,
+  "evidence": 4
+ }
+}

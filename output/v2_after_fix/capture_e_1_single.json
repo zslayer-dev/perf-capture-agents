@@ -1,0 +1,117 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "대량 액터 틱 발생 원인 추적 및 틱 부하 축소",
+   "why": "243프레임 연속 예산을 넘긴 구간에서 액터 틱 비용이 21.7ms로 늘어 가장 먼저 확인할 병목입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱 비용이 0.09ms에서 21.7ms로 급증했고, LabUnit 틱 3000개와 전체 큐 틱 증가가 함께 관측됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Basic/TicksQueued",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "LabUnit 액터의 스폰·틱 등록 경로를 찾아 3000개 틱이 생성되는 조건과 불필요한 매 프레임 업데이트를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution 비용 최적화",
+   "why": "같은 243프레임 구간에서 GPU의 TSR 비용이 14.33ms로 올라 예산 초과에 크게 기여합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소 2.09ms에서 14.33ms로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.32,
+       "baseline": 4.24
+      }
+     ],
+     "next_check": "해당 구간의 TSR 품질·업스케일 설정과 입력/출력 해상도를 비교해 비용이 증가한 설정을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명·SSAO 비용 점검",
+   "why": "243프레임 동안 GPU 조명과 SSAO 비용이 함께 증가해, 틱과 TSR 다음으로 확인할 만한 지속 병목입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 비용은 크게 증가했지만 라이트 드로콜 수는 평소와 같고 업데이트된 섀도 맵도 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      },
+      {
+       "column": "DrawCall/Lights",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "구간의 조명 셰이딩 및 SSAO 설정·화면 커버리지를 비교해 드로콜 수 증가 없이 GPU 비용이 커진 원인을 확인하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 8901,
+  "cached": 6793,
+  "output": 1877
+ },
+ "cost": 0.00121723,
+ "seconds": 14.531003713607788,
+ "capture": "capture_e",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 9,
+  "evidence": 9
+ }
+}

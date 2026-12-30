@@ -1,0 +1,124 @@
+{
+ "kind": "rule",
+ "tickets": [
+  {
+   "title": "garbage_collection",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 66.93,
+       "baseline": 0.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "resolution_post",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "resolution_post",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 13.05,
+       "baseline": 12.8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "resolution_post",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.75,
+       "baseline": 2.09
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "actor_tick",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 18.15,
+       "baseline": 0.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "resolution_post",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "resolution_post",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.96,
+       "baseline": 2.09
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "tool_calls": 0,
+ "usage": {
+  "input": 0,
+  "cached": 0,
+  "output": 0
+ },
+ "cost": 0.0,
+ "seconds": 0.170790433883667,
+ "capture": "capture_k",
+ "repeat": 1,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "H1",
+    "resolution_post"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

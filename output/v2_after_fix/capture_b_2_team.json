@@ -1,0 +1,136 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 게임 스레드 구간 원인 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 S1의 top_changes를 확인하고, 게임 스레드 비대기 열에서 프레임 시간 증가에 기여한 항목을 살펴보세요. Wait·Idle·StartDelay 열은 원인으로 보지 말고, 필요하면 해당 항목의 통계와 이벤트를 확인해 원인을 구분하세요. 요약값은 FrameTime 24.04ms, GameThreadTime 24.05ms이며 프레임 예산 16.7ms를 넘습니다. 현재 요약만으로 원인을 단정하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors가 평소보다 크게 늘었고, 기록된 전체 틱 수도 증가해 액터 틱이 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱 호출 빈도를 프로파일링해 비용이 큰 액터를 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 4,
+   "usage": {
+    "input": 7025,
+    "cached": 4797,
+    "output": 702
+   },
+   "start": 2.8231444358825684,
+   "end": 15.358474016189575
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13267278671264648,
+   "end": 2.8221423625946045,
+   "usage": {
+    "input": 607,
+    "cached": 0,
+    "output": 410
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 15.359476566314697,
+   "end": 17.374011278152466,
+   "usage": {
+    "input": 558,
+    "cached": 0,
+    "output": 185
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "비용이 큰 액터 틱 프로파일링",
+   "why": "240프레임 동안 프레임 시간이 24.04ms였고 TickActors와 전체 틱 수가 기준선보다 크게 증가해 우선 점검할 항목입니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors가 평소보다 크게 늘었고, 기록된 전체 틱 수도 증가해 액터 틱이 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱 호출 빈도를 프로파일링해 비용이 큰 액터를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.04
+    }
+   ]
+  }
+ ],
+ "tool_calls": 4,
+ "usage": {
+  "input": 8190,
+  "cached": 4797,
+  "output": 1297
+ },
+ "cost": 0.0010357699999999999,
+ "seconds": 17.374011278152466,
+ "capture": "capture_b",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 2,
+  "evidence": 2
+ }
+}

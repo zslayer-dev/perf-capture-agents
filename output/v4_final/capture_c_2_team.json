@@ -1,0 +1,200 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 842,
+   "last": 1021,
+   "kind": "slow"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 렌더 스레드·GPU 구간 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "top_changes부터 확인하세요. RenderThread와 GPU 관련 변동을 우선 살펴보고, Wait·Idle·StartDelay 열은 원인으로 보지 마세요. 변동을 만든 활성 작업 열을 확인한 뒤 필요하면 find_columns, column_stats, events로 관련 항목과 구간 내 발생 양상을 조사하세요. 원인은 확인 전까지 단정하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution가 크게 늘었고 GPU/SSAO도 증가해, 해상도·후처리 작업이 GPU 병목의 주요 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "Temporal Super Resolution과 SSAO를 각각 비활성화하거나 설정을 낮춰 GPUTime이 줄어드는지 비교하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "활성 GPU 조명 작업인 GPU/Lights가 증가했습니다. 다만 RenderShadows와 ShadowDepths는 늘지 않아 그림자 맵 작업으로 보기는 어렵습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 관련 설정을 하나씩 낮춰 GPU/Lights와 GPUTime이 함께 감소하는지 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 5,
+   "usage": {
+    "input": 7899,
+    "cached": 6283,
+    "output": 1290
+   },
+   "start": 3.120353937149048,
+   "end": 14.639868021011353
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.151106595993042,
+   "end": 3.119354724884033,
+   "usage": {
+    "input": 684,
+    "cached": 0,
+    "output": 403
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 14.642372846603394,
+   "end": 16.901614665985107,
+   "usage": {
+    "input": 816,
+    "cached": 0,
+    "output": 247
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "Temporal Super Resolution·SSAO 설정 점검",
+   "why": "S1의 180프레임에서 프레임 시간이 25.2ms이며, 해상도·후처리 관련 GPU 작업 증가가 주요 병목 후보입니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution가 크게 늘었고 GPU/SSAO도 증가해, 해상도·후처리 작업이 GPU 병목의 주요 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "Temporal Super Resolution과 SSAO를 각각 비활성화하거나 설정을 낮춰 GPUTime이 줄어드는지 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  },
+  {
+   "title": "조명 설정에 따른 GPU 병목 점검",
+   "why": "같은 S1 구간에서 조명 관련 GPU 작업도 증가했지만, F1보다 증가 폭이 작아 다음으로 확인합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "활성 GPU 조명 작업인 GPU/Lights가 증가했습니다. 다만 RenderShadows와 ShadowDepths는 늘지 않아 그림자 맵 작업으로 보기는 어렵습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 관련 설정을 하나씩 낮춰 GPU/Lights와 GPUTime이 함께 감소하는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 5,
+ "usage": {
+  "input": 9399,
+  "cached": 6283,
+  "output": 1940
+ },
+ "cost": 0.00134443,
+ "seconds": 16.902119159698486,
+ "capture": "capture_c",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

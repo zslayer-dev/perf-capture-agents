@@ -1,0 +1,146 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 프레임 시간 초과 원인 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 S1의 top_changes를 확인하고, 변화가 큰 열을 기준으로 관련 지표와 events를 살펴보세요. FrameTime은 24.04ms로 16.7ms 예산을 넘습니다. Wait, Idle, StartDelay 열은 원인으로 취급하지 말고, 근거가 확인된 원인만 구분해 기록하세요. 현재 요약 수치만으로는 원인을 단정하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThread의 TickActors가 21.55ms로 평소 0.09ms보다 크게 늘었고, 총 틱 수도 3028회(평소 28회)로 증가했습니다. LabUnit 틱이 3000회이며 평소에는 0회입니다. 따라서 액터 틱이 프레임 시간 초과의 원인으로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit 틱이 급증한 이유와 해당 액터들의 개별 틱 비용을 프로파일링하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 5,
+   "usage": {
+    "input": 7864,
+    "cached": 5130,
+    "output": 935
+   },
+   "start": 2.6910338401794434,
+   "end": 13.086298942565918
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.1345508098602295,
+   "end": 2.6900362968444824,
+   "usage": {
+    "input": 607,
+    "cached": 0,
+    "output": 342
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 13.087302207946777,
+   "end": 15.107690811157227,
+   "usage": {
+    "input": 629,
+    "cached": 0,
+    "output": 257
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "LabUnit 액터 틱 급증 원인과 개별 비용 프로파일링",
+   "why": "240프레임 동안 프레임 시간이 24.04ms였고 액터 틱이 원인으로 확인됐으며, 예산 초과 기준은 제공되지 않았습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThread의 TickActors가 21.55ms로 평소 0.09ms보다 크게 늘었고, 총 틱 수도 3028회(평소 28회)로 증가했습니다. LabUnit 틱이 3000회이며 평소에는 0회입니다. 따라서 액터 틱이 프레임 시간 초과의 원인으로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit 틱이 급증한 이유와 해당 액터들의 개별 틱 비용을 프로파일링하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.04
+    }
+   ]
+  }
+ ],
+ "tool_calls": 5,
+ "usage": {
+  "input": 9100,
+  "cached": 5130,
+  "output": 1534
+ },
+ "cost": 0.0012152999999999999,
+ "seconds": 15.107690811157227,
+ "capture": "capture_b",
+ "repeat": 3,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

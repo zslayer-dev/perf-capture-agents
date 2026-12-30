@@ -1,0 +1,83 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "TSR 및 화면 후처리 GPU 비용 낮추기",
+   "why": "S1이 180프레임 이어지는 동안 GPU 시간이 예산을 넘었고, Temporal Super Resolution의 증가 폭이 가장 커 우선 확인합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 14.49ms로 평소 2.09ms보다 크게 늘었고, GPU/SSAO도 1.46ms로 평소 0.14ms보다 증가했습니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 23.76,
+       "baseline": 4.33
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해당 장면의 TSR 품질·내부 렌더 해상도와 SSAO 설정을 단계적으로 낮춰 GPU 시간이 얼마나 줄어드는지 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 비용 점검",
+   "why": "후처리보다 증가 폭은 작지만 GPU 조명 비용도 평소보다 늘어 같은 구간의 지속적인 GPU 병목에 기여합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights가 2.06ms로 평소 0.21ms보다 늘어 조명 셰이딩 비용 증가가 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/Lights",
+       "segment": 24.0,
+       "baseline": 24.0
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 영향 범위를 프로파일링하고, 비싼 조명의 수·영향 범위·셰이딩 설정을 조정해 차이를 비교하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 5,
+ "budget": 6,
+ "usage": {
+  "input": 8860,
+  "cached": 7094,
+  "output": 1952
+ },
+ "cost": 0.00122354,
+ "seconds": 14.564265251159668,
+ "capture": "capture_c",
+ "repeat": 1,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

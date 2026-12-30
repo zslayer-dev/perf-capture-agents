@@ -1,0 +1,93 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "TSR·후처리 GPU 비용 점검",
+   "why": "S1은 180프레임 이어졌고, 예산을 넘긴 구간에서 가장 큰 개별 GPU 증가가 TSR에 나타나 우선 확인합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 14.49ms로 평소 2.09ms보다 크게 증가했습니다. TSR·후처리의 화면 처리 비용을 우선 점검할 근거입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.76,
+       "baseline": 4.33
+      },
+      {
+       "column": "FrameTime",
+       "segment": 25.2,
+       "baseline": 6.2
+      }
+     ],
+     "next_check": "화면 비율과 TSR 설정을 확인하고 TSR 비활성화 또는 낮은 화면 비율 설정으로 비교 캡처해 GPU 시간을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 패스 비용 확인",
+   "why": "같은 180프레임 구간에서 조명 패스 시간도 평소보다 증가해, TSR 점검 다음으로 조명 셰이딩 비용을 확인합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights는 2.06ms로 평소 0.21ms보다 증가했습니다. 조명 드로콜 수는 평소와 같고 그림자 드로콜도 기록되지 않아, 조명 수 증가나 그림자 비용으로 단정하지 않고 조명 패스 비용을 확인해야 합니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/Lights",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      }
+     ],
+     "next_check": "GPU 프로파일에서 조명 패스를 개별 확인하고 조명 비활성화 비교 캡처로 셰이딩 비용과 조명 복잡도를 분리하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 10965,
+  "cached": 9172,
+  "output": 1737
+ },
+ "cost": 0.00113952,
+ "seconds": 16.26237988471985,
+ "capture": "capture_c",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 7,
+  "evidence": 7
+ }
+}

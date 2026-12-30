@@ -1,0 +1,102 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "액터 틱 수와 틱 비용 줄이기",
+   "why": "243프레임 동안 예산 초과가 이어졌고, 액터 틱 비용이 구간에서 크게 증가해 가장 먼저 줄일 대상입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱 비용이 21.7ms로 평소 0.09ms보다 크게 높고, 전체 틱 수도 3028로 평소 28보다 많습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "GameThreadTime_CriticalPath",
+       "segment": 24.22,
+       "baseline": 2.29
+      }
+     ],
+     "next_check": "틱을 발생시키는 액터와 틱 그룹별 비용을 추적해 불필요한 틱을 비활성화하거나 업데이트 빈도를 낮추세요."
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution 비용 최적화",
+   "why": "GPU에서 확인된 가장 큰 비대기 비용 증가로, 장시간 지속된 예산 초과에 크게 기여합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution 비용이 14.33ms로 평소 2.09ms보다 높습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "동일 장면에서 TSR 품질·업스케일 설정을 낮춰 GPU 시간을 비교하고, 렌더 타깃 해상도도 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "조명 및 SSAO 비용 최적화",
+   "why": "조명과 SSAO 비용도 각각 평소보다 상승해 GPU 부담을 추가합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명과 SSAO 비용이 모두 평소보다 높아 그림자·조명 경로의 최적화가 필요합니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "동적 조명과 그림자 캐스터 수를 줄여 비교하고, SSAO 설정을 낮춘 결과를 측정하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 4,
+ "budget": 6,
+ "usage": {
+  "input": 5399,
+  "cached": 4631,
+  "output": 1419
+ },
+ "cost": 0.00083261,
+ "seconds": 10.727118015289307,
+ "capture": "capture_e",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

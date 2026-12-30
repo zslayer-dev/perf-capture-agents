@@ -1,0 +1,178 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 842,
+   "last": 1021
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 프레임 시간 증가 원인 조사",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "top_changes부터 확인해 구간의 주요 변화를 찾으세요. RenderThread와 GPU 관련 비대기 열을 먼저 살펴보고, 필요하면 find_columns·column_stats·events로 후보를 확인하세요. Wait, Idle, StartDelay 열은 원인으로 보지 말고, 근거가 확인된 원인만 분류하세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 시간이 평소보다 크게 늘어 화면 해상도·후처리 경로가 주요 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 품질이나 화면 비율을 낮춰 GPU 시간이 줄어드는지 비교하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 처리 비용도 원인 후보입니다. 그림자 맵 갱신 증가는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 수와 조명별 GPU 비용을 확인하고 조명을 비활성화한 비교 캡처를 해 보세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10382,
+    "cached": 7481,
+    "output": 1310
+   },
+   "start": 3.240058422088623,
+   "end": 18.017613887786865
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.354311466217041,
+   "end": 3.240058422088623,
+   "usage": {
+    "input": 608,
+    "cached": 0,
+    "output": 365
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 18.019054889678955,
+   "end": 21.00639510154724,
+   "usage": {
+    "input": 696,
+    "cached": 0,
+    "output": 371
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "TSR 해상도·후처리 비용 낮추기",
+   "why": "180프레임으로 이어졌고 GPU/TemporalSuperResolution이 기준 2.09에서 14.49로 증가해, 확인된 후보 중 증가 폭이 가장 큽니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 시간이 평소보다 크게 늘어 화면 해상도·후처리 경로가 주요 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 품질이나 화면 비율을 낮춰 GPU 시간이 줄어드는지 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  },
+  {
+   "title": "조명 처리 비용 비교 점검",
+   "why": "180프레임으로 이어졌고 GPU/Lights가 기준 0.21에서 2.06으로 증가했습니다. 그림자 맵 갱신 증가는 확인되지 않았습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 처리 비용도 원인 후보입니다. 그림자 맵 갱신 증가는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 수와 조명별 GPU 비용을 확인하고 조명을 비활성화한 비교 캡처를 해 보세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 11686,
+  "cached": 7481,
+  "output": 2046
+ },
+ "cost": 0.00151831,
+ "seconds": 21.00639510154724,
+ "capture": "capture_c",
+ "repeat": 3,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "kind": "rule",
+ "tickets": [
+  {
+   "title": "actor_tick",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "tool_calls": 0,
+ "usage": {
+  "input": 0,
+  "cached": 0,
+  "output": 0
+ },
+ "cost": 0.0,
+ "seconds": 0.26829051971435547,
+ "capture": "capture_b",
+ "repeat": 1,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 1,
+  "evidence": 1
+ }
+}

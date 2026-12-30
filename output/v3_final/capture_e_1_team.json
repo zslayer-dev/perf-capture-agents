@@ -1,0 +1,225 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 499,
+   "last": 741
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 병목 후보 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "top_changes부터 확인하고, FrameTime이 24.51ms인 구간에서 GameThreadTime(24.22ms), RenderThreadTime(24.5ms), GPUTime(23.32ms)의 증가에 기여한 비대기 열을 살펴보세요. 필요하면 column_stats, find_columns, events로 후보를 검증하고, Wait·Idle·StartDelay 열은 원인으로 취급하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "Game Thread의 비대기 작업 중 TickActors가 크게 늘어 액터 틱이 주요 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 프로파일을 확인해 시간이 많이 드는 액터와 틱 작업을 찾으세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 시간이 크게 늘어 화면 해상도·후처리 경로의 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 설정과 입력·출력 해상도 및 관련 GPU 패스를 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 처리도 병목에 기여했을 가능성이 있습니다. 그림자 관련 지표는 증가하지 않아 그림자 원인으로는 특정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GPU 조명 패스를 나눠 조명 수와 조명별 비용을 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8313,
+    "cached": 5425,
+    "output": 1144
+   },
+   "start": 5.647988319396973,
+   "end": 16.614086151123047
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 1.380525827407837,
+   "end": 5.646991014480591,
+   "usage": {
+    "input": 607,
+    "cached": 0,
+    "output": 446
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 16.615087270736694,
+   "end": 19.10950016975403,
+   "usage": {
+    "input": 863,
+    "cached": 0,
+    "output": 307
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용 프로파일링",
+   "why": "예산 초과 폭이 가장 크고 243프레임 이어져 우선 확인합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "Game Thread의 비대기 작업 중 TickActors가 크게 늘어 액터 틱이 주요 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 프로파일을 확인해 시간이 많이 드는 액터와 틱 작업을 찾으세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "TSR 및 해상도 경로 점검",
+   "why": "예산 초과 폭이 다음으로 크고 243프레임 이어졌습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 시간이 크게 늘어 화면 해상도·후처리 경로의 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 설정과 입력·출력 해상도 및 관련 GPU 패스를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 패스 비용 분해",
+   "why": "예산 초과 폭은 상대적으로 작지만 243프레임 이어져 조명 비용을 확인합니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 처리도 병목에 기여했을 가능성이 있습니다. 그림자 관련 지표는 증가하지 않아 그림자 원인으로는 특정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GPU 조명 패스를 나눠 조명 수와 조명별 비용을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 9783,
+  "cached": 5425,
+  "output": 1897
+ },
+ "cost": 0.00143855,
+ "seconds": 19.10950016975403,
+ "capture": "capture_e",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

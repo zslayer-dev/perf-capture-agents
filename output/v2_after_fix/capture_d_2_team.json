@@ -1,0 +1,255 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598
+  },
+  {
+   "id": "S2",
+   "first": 1109,
+   "last": 1109
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 지속적인 게임 스레드 초과 원인 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 S1의 top_changes를 확인하고, 게임 스레드 시간을 실제로 늘린 비대기 항목을 추적하세요. 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 관련 근거가 있는지 살펴보고, Wait·Idle·StartDelay 열은 원인으로 취급하지 마세요. 근거가 확인되는 항목만 원인 후보로 정리하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 — 단일 프레임 게임 스레드 급증 확인",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "먼저 S2의 top_changes를 확인하세요. 이어 해당 프레임 주변의 events와 관련 열을 살펴 급증을 설명하는 비대기 작업이 있는지 확인하고, 특히 가비지 컬렉션이나 로딩 관련 근거가 있는지 점검하세요. Wait·Idle·StartDelay 열은 원인으로 취급하지 말고, 확인된 근거가 없으면 원인을 단정하지 마세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 평소보다 크게 늘었고, 그중 비대기 항목인 TickActors도 크게 증가해 액터 틱이 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.09,
+       "baseline": 2.3
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱 횟수를 확인해 증가분을 만든 액터를 좁히세요."
+    }
+   ],
+   "not_found": "애니메이션·물리·가비지 컬렉션·로딩은 해당 열의 구간 값과 평소 값을 확인하지 못해 증가 근거를 확정하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5153,
+    "cached": 2846,
+    "output": 811
+   },
+   "start": 4.689751863479614,
+   "end": 13.994986534118652
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션 작업이 급증했고, 해당 프레임 이벤트에도 GC 기록이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 발생 조건과 해당 프레임의 할당·수거량을 확인하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 늘었지만 세부 작업을 확인할 근거가 없어 액터 틱 등으로 단정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc를 구성하는 하위 작업과 해당 프레임의 틱별 시간을 확인하세요."
+    }
+   ],
+   "not_found": "로딩 근거는 확인되지 않았습니다. AsyncLoading은 0.01ms로 평소와 같고, AsyncLoadingTime과 NumLevelsLoading은 모두 0.0입니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7484,
+    "cached": 4893,
+    "output": 1273
+   },
+   "start": 4.709286212921143,
+   "end": 16.45722198486328
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.4134035110473633,
+   "end": 4.6887526512146,
+   "usage": {
+    "input": 755,
+    "cached": 0,
+    "output": 747
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 16.45873236656189,
+   "end": 21.70902442932129,
+   "usage": {
+    "input": 868,
+    "cached": 0,
+    "output": 879
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 시간 및 횟수 최적화",
+   "why": "24.08ms 프레임이 240프레임 이어져 지속적인 예산 초과 영향이 크므로 우선 액터별 증가 원인을 좁힙니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 평소보다 크게 늘었고, 그중 비대기 항목인 TickActors도 크게 증가해 액터 틱이 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.09,
+       "baseline": 2.3
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱 횟수를 확인해 증가분을 만든 액터를 좁히세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.08
+    }
+   ]
+  },
+  {
+   "title": "WorldTickMisc 하위 작업 분석",
+   "why": "275.85ms인 단일 프레임에서 WorldTickMisc가 190.49ms 증가했지만 원인을 특정할 근거가 부족해 하위 작업 확인이 필요합니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 늘었지만 세부 작업을 확인할 근거가 없어 액터 틱 등으로 단정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc를 구성하는 하위 작업과 해당 프레임의 틱별 시간을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "가비지 컬렉션 발생 조건 및 할당·수거량 점검",
+   "why": "275.85ms인 단일 프레임에 GC 기록이 있고 가비지 컬렉션 작업이 증가해 발생 조건과 할당·수거량을 확인합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션 작업이 급증했고, 해당 프레임 이벤트에도 GC 기록이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 발생 조건과 해당 프레임의 할당·수거량을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "usage": {
+  "input": 14260,
+  "cached": 7739,
+  "output": 3710
+ },
+ "cost": 0.0025844899999999996,
+ "seconds": 21.710025310516357,
+ "capture": "capture_d",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

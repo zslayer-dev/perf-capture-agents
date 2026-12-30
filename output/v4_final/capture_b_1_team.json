@@ -1,0 +1,128 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598,
+   "kind": "slow"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 게임 스레드 중심의 지속 프레임 저하 조사",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 top_changes로 S1의 구간과 정상 구간 차이를 확인하세요. 제공된 요약에서는 프레임 시간 증가가 게임 스레드 시간 증가와 함께 나타나고 렌더 스레드 시간은 정상 구간보다 낮습니다. 게임 스레드의 비대기 작업을 우선 살펴보고, column_stats·find_columns·events로 액터 틱, 애니메이션, 물리, 가비지 컬렉션, 로딩 관련 신호가 있는지 확인하세요. Wait, Idle, StartDelay 열은 원인으로 취급하지 말고, 근거가 확인된 항목만 후속 조사 대상으로 제시하세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors 시간이 평소보다 크게 늘어 지속 프레임 저하의 직접적인 비대기 작업 신호입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 비용과 틱을 수행하는 액터 수를 프로파일링해 증가 원인을 좁히세요."
+    }
+   ],
+   "not_found": "애니메이션, 물리, 가비지 컬렉션, 로딩은 원인으로 확인할 수 있는 수치 근거가 부족합니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5340,
+    "cached": 4178,
+    "output": 729
+   },
+   "start": 6.532222270965576,
+   "end": 14.389488697052002
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 1.3200352191925049,
+   "end": 6.532222270965576,
+   "usage": {
+    "input": 683,
+    "cached": 0,
+    "output": 467
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 14.391488790512085,
+   "end": 16.322034120559692,
+   "usage": {
+    "input": 581,
+    "cached": 0,
+    "output": 198
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용 원인 좁히기",
+   "why": "TickActors 시간이 기준선보다 크게 늘어난 지속 구간이 240프레임 이어져, 액터별 틱 비용과 틱 수행 액터 수를 먼저 점검합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors 시간이 평소보다 크게 늘어 지속 프레임 저하의 직접적인 비대기 작업 신호입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 비용과 틱을 수행하는 액터 수를 프로파일링해 증가 원인을 좁히세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.04
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "usage": {
+  "input": 6604,
+  "cached": 4178,
+  "output": 1394
+ },
+ "cost": 0.00098138,
+ "seconds": 16.322034120559692,
+ "capture": "capture_b",
+ "repeat": 1,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 1,
+  "evidence": 1
+ }
+}

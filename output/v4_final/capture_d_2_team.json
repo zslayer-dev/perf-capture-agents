@@ -1,0 +1,330 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598,
+   "kind": "slow"
+  },
+  {
+   "id": "H1",
+   "first": 1109,
+   "last": 1109,
+   "kind": "hitch"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 지속 프레임 예산 초과 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "top_changes부터 확인하세요. FrameTime 24.08ms(평소 5.96ms), GameThreadTime 24.09ms(평소 2.3ms)를 기준으로 게임 스레드의 비대기 작업을 먼저 살펴보고, 변화가 큰 열은 column_stats, find_columns, events로 확인하세요. Wait, Idle, StartDelay 열은 원인으로 보지 말고, 지속 구간에서 어떤 작업이 프레임 시간 증가에 기여하는지 검증하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "H1 단일 프레임 멈춤 분석",
+   "segment_ids": [
+    "H1"
+   ],
+   "instruction": "top_changes부터 확인하세요. FrameTime 275.85ms(평소 5.82ms), GameThreadTime 274.25ms(평소 2.28ms)를 기준으로 해당 프레임의 게임 스레드 비대기 작업을 먼저 살펴보고, 변화가 큰 열은 column_stats, find_columns, events로 확인하세요. Wait, Idle, StartDelay 열은 원인으로 보지 말고, 단일 프레임에서 어떤 작업이 급증했는지 검증하세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors 시간이 크게 늘었고, 처리한 틱 수도 급증해 액터 틱 작업이 지속적인 프레임 시간 증가의 주요 원인으로 보입니다. 물리 작업 시간은 평소와 비슷합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Exclusive/GameThread/Physics",
+       "segment": 0.06,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "틱을 발생시키는 액터와 틱 함수별 비용 및 틱 수를 추적해 급증 원인을 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8247,
+    "cached": 6418,
+    "output": 953
+   },
+   "start": 4.265038967132568,
+   "end": 14.226743459701538
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드의 GarbageCollection 작업이 이 프레임에 65.43ms로 증가해 멈춤의 뚜렷한 원인입니다. GarbageCollectionFull은 그 안의 세부 항목일 수 있으므로 별도로 더하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트와 상세 트레이스를 확인해 수집 단계와 이를 유발한 할당 또는 메모리 상태를 확인하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "AsyncLoading 작업이 평소 0.01ms에서 3.55ms로 증가해 로딩 작업도 일부 기여했습니다. 다만 전체 멈춤 시간에 비하면 작은 부분입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.55,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "해당 프레임의 로딩 이벤트와 파일 I/O를 확인해 실제 로드 작업이 있었는지 검증하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 190.49ms로 크게 증가했지만, TickActors는 0.1ms 대 0.09ms이고 틱 개수도 평소와 같아 액터 틱으로 특정할 근거가 없습니다. 이 열만으로는 작업 종류를 판단할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.1,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 28.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "프레임 1109의 이벤트 또는 상세 CPU 트레이스를 확인해 WorldTickMisc 내부에서 시간을 쓴 작업을 식별하세요."
+    }
+   ],
+   "not_found": "RenderThread 대기와 RenderThreadIdle은 기다린 시간으로 제외했습니다. 액터 틱 급증은 확인되지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8814,
+    "cached": 6660,
+    "output": 1783
+   },
+   "start": 4.286122798919678,
+   "end": 19.968162536621094
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.22830557823181152,
+   "end": 4.263532876968384,
+   "usage": {
+    "input": 838,
+    "cached": 0,
+    "output": 641
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 19.969162940979004,
+   "end": 23.35926651954651,
+   "usage": {
+    "input": 1264,
+    "cached": 0,
+    "output": 519
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "WorldTickMisc의 내부 작업 추적",
+   "why": "H1 멈춤에서 WorldTickMisc가 190.49ms를 차지해 가장 큰 원인이지만, 세부 작업은 확인되지 않았습니다.",
+   "findings": [
+    {
+     "id": "F4",
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 190.49ms로 크게 증가했지만, TickActors는 0.1ms 대 0.09ms이고 틱 개수도 평소와 같아 액터 틱으로 특정할 근거가 없습니다. 이 열만으로는 작업 종류를 판단할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.1,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 28.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "프레임 1109의 이벤트 또는 상세 CPU 트레이스를 확인해 WorldTickMisc 내부에서 시간을 쓴 작업을 식별하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "GarbageCollection 멈춤 원인 추적",
+   "why": "H1 멈춤에서 GarbageCollection이 65.43ms로 증가해 뚜렷한 원인입니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드의 GarbageCollection 작업이 이 프레임에 65.43ms로 증가해 멈춤의 뚜렷한 원인입니다. GarbageCollectionFull은 그 안의 세부 항목일 수 있으므로 별도로 더하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트와 상세 트레이스를 확인해 수집 단계와 이를 유발한 할당 또는 메모리 상태를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "멈춤 프레임의 AsyncLoading 검증",
+   "why": "H1 멈춤에서 AsyncLoading이 3.55ms로 증가했지만 전체 멈춤 시간에 비해 기여는 작습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "AsyncLoading 작업이 평소 0.01ms에서 3.55ms로 증가해 로딩 작업도 일부 기여했습니다. 다만 전체 멈춤 시간에 비하면 작은 부분입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.55,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "해당 프레임의 로딩 이벤트와 파일 I/O를 확인해 실제 로드 작업이 있었는지 검증하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "액터 틱 수와 틱 함수 비용 추적",
+   "why": "지속 구간 240프레임 동안 TickActors와 처리 틱 수가 크게 늘어 프레임 시간 증가의 주요 원인으로 보입니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors 시간이 크게 늘었고, 처리한 틱 수도 급증해 액터 틱 작업이 지속적인 프레임 시간 증가의 주요 원인으로 보입니다. 물리 작업 시간은 평소와 비슷합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Exclusive/GameThread/Physics",
+       "segment": 0.06,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "틱을 발생시키는 액터와 틱 함수별 비용 및 틱 수를 추적해 급증 원인을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.08
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 12,
+ "usage": {
+  "input": 19163,
+  "cached": 13078,
+  "output": 3896
+ },
+ "cost": 0.00268728,
+ "seconds": 23.360265731811523,
+ "capture": "capture_d",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "H1",
+    "loading"
+   ]
+  ],
+  "evidence_ok": 9,
+  "evidence": 9
+ }
+}

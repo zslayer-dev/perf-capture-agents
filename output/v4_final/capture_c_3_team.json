@@ -1,0 +1,200 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 842,
+   "last": 1021,
+   "kind": "slow"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 렌더링·GPU 구간 조사",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "top_changes부터 확인하세요. 이어 렌더링과 GPU 관련 변화를 살펴보고 draw_calls, shadows_lights, resolution_post 후보를 근거에 따라 확인하세요. 필요하면 column_stats, find_columns, events를 사용하되 원인을 단정하지 말고, Wait·Idle·StartDelay 열은 원인으로 취급하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 시간이 평소보다 크게 늘어 이 구간의 주요 화면 처리 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "구간에서 렌더 해상도와 Temporal Super Resolution 설정이 평소와 달랐는지 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 비용이 증가해 조명·화면 공간 주변 음영 처리 후보가 있습니다. 다만 그림자 맵 갱신이나 그림자 드로콜 증가는 관찰되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 SSAO 설정을 확인하고, 이 구간에서 조명 복잡도나 주변 음영 설정이 달라졌는지 살펴보세요."
+    }
+   ],
+   "not_found": "draw_calls: RHI/DrawCalls는 907.0 대 907.0으로 변하지 않아 드로콜 증가 근거가 없습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10934,
+    "cached": 8971,
+    "output": 1433
+   },
+   "start": 3.889737844467163,
+   "end": 17.555291891098022
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13921189308166504,
+   "end": 3.889737844467163,
+   "usage": {
+    "input": 684,
+    "cached": 0,
+    "output": 491
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 17.55629324913025,
+   "end": 20.161745309829712,
+   "usage": {
+    "input": 828,
+    "cached": 0,
+    "output": 275
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "렌더 해상도와 Temporal Super Resolution 설정 점검",
+   "why": "S1에서 TemporalSuperResolution 비용이 기준보다 크게 늘어 주요 병목 후보로 확인됐습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 시간이 평소보다 크게 늘어 이 구간의 주요 화면 처리 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "구간에서 렌더 해상도와 Temporal Super Resolution 설정이 평소와 달랐는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  },
+  {
+   "title": "조명 및 SSAO 비용 점검",
+   "why": "S1에서 GPU/Lights와 GPU/SSAO 비용이 증가했지만 그림자 맵 갱신과 그림자 드로콜 증가는 관찰되지 않았습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 비용이 증가해 조명·화면 공간 주변 음영 처리 후보가 있습니다. 다만 그림자 맵 갱신이나 그림자 드로콜 증가는 관찰되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 SSAO 설정을 확인하고, 이 구간에서 조명 복잡도나 주변 음영 설정이 달라졌는지 살펴보세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "usage": {
+  "input": 12446,
+  "cached": 8971,
+  "output": 2199
+ },
+ "cost": 0.00153671,
+ "seconds": 20.162741661071777,
+ "capture": "capture_c",
+ "repeat": 3,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

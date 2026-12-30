@@ -1,0 +1,577 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 252,
+   "last": 451,
+   "kind": "slow"
+  },
+  {
+   "id": "H1",
+   "first": 349,
+   "last": 349,
+   "kind": "hitch"
+  },
+  {
+   "id": "S2",
+   "first": 599,
+   "last": 748,
+   "kind": "slow"
+  },
+  {
+   "id": "S3",
+   "first": 902,
+   "last": 1051,
+   "kind": "slow"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "지속적인 렌더링·GPU 비용 증가 확인",
+   "segment_ids": [
+    "S1",
+    "S3"
+   ],
+   "instruction": "각 구간에서 먼저 top_changes를 확인하고, 증가한 렌더 스레드·GPU 열 중 Wait, Idle, StartDelay가 아닌 열을 찾으세요. 이후 find_columns와 column_stats로 관련 열을 확인하고 events에서 변화 시점을 살펴보세요. 드로콜, 그림자와 조명, 화면 해상도와 후처리 영역을 우선 비교해 원인을 구분하세요. 원인이 둘 이상이면 각각 근거를 확인하고, 근거가 부족한 항목은 결론에 넣지 마세요.",
+   "id": "T1"
+  },
+  {
+   "title": "단일 프레임 게임 스레드 멈춤 확인",
+   "segment_ids": [
+    "H1"
+   ],
+   "instruction": "먼저 top_changes를 확인하고, 게임 스레드에서 증가한 열 중 Wait, Idle, StartDelay가 아닌 열을 중심으로 보세요. find_columns와 column_stats로 해당 열을 확인한 뒤 events에서 프레임 전후의 변화가 있는지 살펴보세요. 액터 틱, 애니메이션, 물리, 가비지 컬렉션, 로딩 영역을 우선 확인하되 원인을 단정하지 말고 데이터로 뒷받침되는 항목만 보고하세요.",
+   "id": "T2"
+  },
+  {
+   "title": "지속적인 게임 스레드 비용 증가 확인",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "먼저 top_changes를 확인하고, 게임 스레드에서 증가한 열 중 Wait, Idle, StartDelay가 아닌 열을 찾으세요. find_columns와 column_stats로 관련 열을 확인하고 events에서 구간 중 변화가 있는지 살펴보세요. 액터 틱, 애니메이션, 물리, 가비지 컬렉션, 로딩 영역을 우선 확인해 원인을 구분하세요. 둘 이상의 원인이 근거로 확인되면 각각 기록하고, 근거가 부족하면 판단을 유보하세요.",
+   "id": "T3"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 비용이 크게 늘어 GPU 병목의 주된 원인 후보입니다. GPU/Postprocessing 자체는 변하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.75,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 20.66,
+       "baseline": 4.26
+      },
+      {
+       "column": "GPU/Postprocessing",
+       "segment": 0.27,
+       "baseline": 0.27
+      }
+     ],
+     "next_check": "구간 중 해상도 스케일이나 Temporal Super Resolution 설정이 바뀌었는지 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 패스 비용도 증가해 별도의 조명 비용 후보입니다. 다만 조명 수는 그대로이고 그림자 깊이 드로콜과 갱신된 섀도 맵은 관측되지 않아 그림자 비용 증가로 단정할 수는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.86,
+       "baseline": 0.21
+      },
+      {
+       "column": "LightCount/All",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GPU 조명 패스의 비용을 늘린 조명별 셰이딩·영향 범위를 확인하고 그림자 설정 변화가 있었는지도 점검하세요."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 비용 증가가 지속적인 GPU 병목의 주된 원인 후보입니다. GPU/Postprocessing 전체 비용은 변하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.96,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 18.2,
+       "baseline": 4.26
+      },
+      {
+       "column": "GPU/Postprocessing",
+       "segment": 0.27,
+       "baseline": 0.27
+      }
+     ],
+     "next_check": "구간 중 해상도 스케일이나 Temporal Super Resolution 설정이 바뀌었는지 확인하세요."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 패스 비용도 증가했습니다. 조명 수는 평소와 같고 그림자 깊이 드로콜 및 갱신된 섀도 맵은 관측되지 않아 그림자 비용이라고 특정할 근거는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.59,
+       "baseline": 0.21
+      },
+      {
+       "column": "LightCount/All",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GPU 조명 패스 비용을 늘린 조명별 셰이딩·영향 범위를 확인하고 그림자 설정 변화가 있었는지도 점검하세요."
+    }
+   ],
+   "not_found": "RHI/DrawCalls는 S1과 S3 모두 907.0 대 907.0으로 변하지 않아 드로콜 증가 근거는 없습니다. S1 이벤트에 GC가 기록됐지만 렌더링·GPU 비용 증가의 원인으로 판단할 근거는 부족합니다.",
+   "error": "",
+   "tool_calls": 12,
+   "usage": {
+    "input": 11729,
+    "cached": 8155,
+    "output": 2865
+   },
+   "start": 4.813396215438843,
+   "end": 22.501975059509277
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드 가비지 컬렉션 시간이 66.93ms로 증가했고, 그중 전체 GC도 17.34ms 기록되어 멈춤의 원인 중 하나로 볼 수 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 66.93,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 17.34,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 전후 이벤트에서 GC 시작·종료 시점과 전체 GC 발생 여부를 확인하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "게임 스레드 AsyncLoading이 평소보다 증가해 로딩 작업이 멈춤에 일부 기여했을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.55,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "프레임 전후 이벤트와 로딩 중인 레벨·에셋을 확인해 AsyncLoading 증가와의 연관성을 살펴보세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 178.88ms로 크게 늘었지만, 이 집계값만으로 액터 틱 등 구체적인 원인을 판별할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 178.88,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc의 하위 구간과 프레임 전후 이벤트를 확인해 어떤 월드 틱 작업이 시간을 썼는지 좁혀 보세요."
+    }
+   ],
+   "not_found": "요청된 이벤트 확인은 수행하지 못했습니다. 액터 틱·애니메이션·물리의 구체적인 증가 근거는 확인되지 않았으며, 렌더 스레드 대기 증가는 원인으로 분류하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8093,
+    "cached": 6575,
+    "output": 1336
+   },
+   "start": 4.828421592712402,
+   "end": 16.254382610321045
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 Exclusive/GameThread/TickActors가 평소보다 크게 증가해 지속적인 게임 스레드 비용의 주된 근거입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 18.15,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "프로파일러에서 이 구간의 액터별 Tick 호출과 해당 호출의 상세 비용을 확인하세요."
+    }
+   ],
+   "not_found": "물리, GC, 로딩은 확인된 증가 근거가 없습니다. 이벤트 변화는 확인하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8239,
+    "cached": 6486,
+    "output": 1022
+   },
+   "start": 4.84734845161438,
+   "end": 15.235672950744629
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13512849807739258,
+   "end": 4.811891317367554,
+   "usage": {
+    "input": 1141,
+    "cached": 0,
+    "output": 824
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 22.504478693008423,
+   "end": 29.36183476448059,
+   "usage": {
+    "input": 1995,
+    "cached": 0,
+    "output": 1272
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "WorldTickMisc 하위 작업 추적",
+   "why": "H1에서 178.88ms로 가장 크게 증가했지만 집계값만으로 구체 원인을 알 수 없어 먼저 세부 구간을 확인합니다.",
+   "findings": [
+    {
+     "id": "F7",
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 178.88ms로 크게 늘었지만, 이 집계값만으로 액터 틱 등 구체적인 원인을 판별할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 178.88,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc의 하위 구간과 프레임 전후 이벤트를 확인해 어떤 월드 틱 작업이 시간을 썼는지 좁혀 보세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 266.11
+    }
+   ]
+  },
+  {
+   "title": "게임 스레드 GC 발생 시점 확인",
+   "why": "H1에서 가비지 컬렉션이 66.93ms 증가해 멈춤에 기여했을 가능성이 있습니다.",
+   "findings": [
+    {
+     "id": "F5",
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드 가비지 컬렉션 시간이 66.93ms로 증가했고, 그중 전체 GC도 17.34ms 기록되어 멈춤의 원인 중 하나로 볼 수 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 66.93,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 17.34,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 전후 이벤트에서 GC 시작·종료 시점과 전체 GC 발생 여부를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 266.11
+    }
+   ]
+  },
+  {
+   "title": "AsyncLoading 증가 연관성 확인",
+   "why": "H1에서 AsyncLoading이 증가했으므로 로딩 중인 레벨·에셋 및 프레임 전후 이벤트를 확인합니다.",
+   "findings": [
+    {
+     "id": "F6",
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "게임 스레드 AsyncLoading이 평소보다 증가해 로딩 작업이 멈춤에 일부 기여했을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.55,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "프레임 전후 이벤트와 로딩 중인 레벨·에셋을 확인해 AsyncLoading 증가와의 연관성을 살펴보세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 266.11
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution 설정·해상도 스케일 점검",
+   "why": "두 지속 구간 모두 같은 GPU 비용 증가가 관측됐고, S1은 200프레임 동안 21.94ms, S3은 150프레임 동안 19.65ms였습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 비용이 크게 늘어 GPU 병목의 주된 원인 후보입니다. GPU/Postprocessing 자체는 변하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.75,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 20.66,
+       "baseline": 4.26
+      },
+      {
+       "column": "GPU/Postprocessing",
+       "segment": 0.27,
+       "baseline": 0.27
+      }
+     ],
+     "next_check": "구간 중 해상도 스케일이나 Temporal Super Resolution 설정이 바뀌었는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 21.94
+    },
+    {
+     "id": "F3",
+     "segment_id": "S3",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 비용 증가가 지속적인 GPU 병목의 주된 원인 후보입니다. GPU/Postprocessing 전체 비용은 변하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.96,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 18.2,
+       "baseline": 4.26
+      },
+      {
+       "column": "GPU/Postprocessing",
+       "segment": 0.27,
+       "baseline": 0.27
+      }
+     ],
+     "next_check": "구간 중 해상도 스케일이나 Temporal Super Resolution 설정이 바뀌었는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 150,
+     "frame_ms": 19.65
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 패스 비용 증가 원인 확인",
+   "why": "두 지속 구간에서 조명 패스 비용이 증가했으며, S1은 200프레임 동안 21.94ms, S3은 150프레임 동안 19.65ms였습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 패스 비용도 증가해 별도의 조명 비용 후보입니다. 다만 조명 수는 그대로이고 그림자 깊이 드로콜과 갱신된 섀도 맵은 관측되지 않아 그림자 비용 증가로 단정할 수는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.86,
+       "baseline": 0.21
+      },
+      {
+       "column": "LightCount/All",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GPU 조명 패스의 비용을 늘린 조명별 셰이딩·영향 범위를 확인하고 그림자 설정 변화가 있었는지도 점검하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 21.94
+    },
+    {
+     "id": "F4",
+     "segment_id": "S3",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 패스 비용도 증가했습니다. 조명 수는 평소와 같고 그림자 깊이 드로콜 및 갱신된 섀도 맵은 관측되지 않아 그림자 비용이라고 특정할 근거는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.59,
+       "baseline": 0.21
+      },
+      {
+       "column": "LightCount/All",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GPU 조명 패스 비용을 늘린 조명별 셰이딩·영향 범위를 확인하고 그림자 설정 변화가 있었는지도 점검하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 150,
+     "frame_ms": 19.65
+    }
+   ]
+  },
+  {
+   "title": "액터별 Tick 비용 분석",
+   "why": "S2에서 TickActors 비용이 증가했고 150프레임 동안 프레임 시간이 20.6ms였습니다.",
+   "findings": [
+    {
+     "id": "F8",
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 Exclusive/GameThread/TickActors가 평소보다 크게 증가해 지속적인 게임 스레드 비용의 주된 근거입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 18.15,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "프로파일러에서 이 구간의 액터별 Tick 호출과 해당 호출의 상세 비용을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 150,
+     "frame_ms": 20.6
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 24,
+ "usage": {
+  "input": 31197,
+  "cached": 21216,
+  "output": 7319
+ },
+ "cost": 0.00486976,
+ "seconds": 29.36183476448059,
+ "capture": "capture_k",
+ "repeat": 1,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 3,
+  "missed": [],
+  "extra": [
+   [
+    "H1",
+    "loading"
+   ],
+   [
+    "S1",
+    "shadows_lights"
+   ],
+   [
+    "S3",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 19,
+  "evidence": 19
+ }
+}

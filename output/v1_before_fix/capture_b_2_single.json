@@ -1,0 +1,59 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "액터 틱 수 급증 원인 조사 및 최적화",
+   "why": "240프레임 이어진 구간에서 프레임 시간이 24.04ms로 16.7ms 예산을 넘었고, 게임 스레드의 액터 틱 시간이 크게 늘어 가장 먼저 확인해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 늘어난 구간에서 TickActors가 21.55ms로 증가했고, Ticks/LabUnit도 3000으로 급증했습니다. RenderThread의 EventWait와 Idle은 대기 시간으로 원인으로 보지 않습니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 24.04,
+       "baseline": 5.86
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 24.05,
+       "baseline": 2.29
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit의 틱을 발생시키는 액터와 틱 빈도를 확인하고, 불필요한 틱을 비활성화하거나 저빈도 업데이트로 전환한 뒤 같은 구간을 재측정하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 3,
+ "budget": 6,
+ "usage": {
+  "input": 3126,
+  "cached": 2470,
+  "output": 911
+ },
+ "cost": 0.0005457999999999999,
+ "seconds": 6.696454763412476,
+ "capture": "capture_b",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 4,
+  "evidence": 4
+ }
+}

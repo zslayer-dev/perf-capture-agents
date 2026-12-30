@@ -1,0 +1,260 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 299,
+   "last": 498
+  },
+  {
+   "id": "S2",
+   "first": 802,
+   "last": 1001
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 구간 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 S1의 top_changes를 확인하고, GameThreadTime 증가를 설명하는 세부 열을 추적하세요. actor_tick, animation, physics, garbage_collection, loading 관련 실제 증가 근거를 확인하되, Wait·Idle·StartDelay 열은 원인으로 보지 말고 근거가 있는 원인만 구분해 기록하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 렌더링·GPU 구간 분석",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "먼저 S2의 top_changes를 확인하고, RenderThreadTime 및 GPUTime 증가를 설명하는 세부 열을 추적하세요. draw_calls, shadows_lights, resolution_post 관련 실제 증가 근거를 각각 확인하고, Wait·Idle·StartDelay 열은 원인으로 보지 마세요. 여러 원인이 확인되면 각각 따로 기록하고 근거가 부족하면 판단 불가로 남기세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThreadTime이 평소보다 크게 늘었고, 그 증가를 설명할 만한 TickActors 시간이 확인됩니다. Wait/Idle 시간은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.46,
+       "baseline": 2.33
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "액터별 틱 프로파일을 확인해 비용이 증가한 액터와 틱 작업을 좁히세요."
+    }
+   ],
+   "not_found": "애니메이션 관련 열은 검색에서 확인되지 않았습니다. 물리(Exclusive/GameThread/Physics 0.06ms, 평소 0.04ms)와 비동기 로딩(Exclusive/GameThread/AsyncLoading 0.01ms, 평소 0.01ms)은 GameThreadTime 증가를 설명할 만한 근거가 없으며, 가비지 컬렉션 증가 근거도 확인하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7457,
+    "cached": 4929,
+    "output": 1201
+   },
+   "start": 4.620211839675903,
+   "end": 15.96598768234253
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights가 평소보다 증가해 조명 비용 상승이 확인됩니다. 이 구간에서 그림자 비용 자체의 증가는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "그림자 관련 RenderThread 및 draw-call 열의 구간 값과 평소 값을 비교해 그림자 비용 상승 여부를 확인하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 크게 증가했고 GPU/SSAO도 증가해 해상도·후처리 경로의 GPU 비용 상승이 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해상도 및 후처리 설정을 확인하고 해당 패스의 GPU 시간을 재측정하세요."
+    }
+   ],
+   "not_found": "draw_calls: 실제 드로콜 수나 드로콜별 비용의 증가 근거를 확인하지 못했습니다. RenderThreadTime과 GPUTime은 증가했지만, DrawSceneCommand_StartDelay 및 Wait 열은 원인 근거로 사용하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8481,
+    "cached": 5656,
+    "output": 1604
+   },
+   "start": 4.635077238082886,
+   "end": 17.06218457221985
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13019657135009766,
+   "end": 4.619215965270996,
+   "usage": {
+    "input": 754,
+    "cached": 0,
+    "output": 824
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 17.06469225883484,
+   "end": 20.545623064041138,
+   "usage": {
+    "input": 884,
+    "cached": 0,
+    "output": 502
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용 좁히기",
+   "why": "구간 프레임 시간이 19.46ms로 다른 분석보다 높고 200프레임 이어져 우선 점검합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThreadTime이 평소보다 크게 늘었고, 그 증가를 설명할 만한 TickActors 시간이 확인됩니다. Wait/Idle 시간은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.46,
+       "baseline": 2.33
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "액터별 틱 프로파일을 확인해 비용이 증가한 액터와 틱 작업을 좁히세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 19.46
+    }
+   ]
+  },
+  {
+   "title": "해상도·후처리 GPU 비용 최적화",
+   "why": "구간 프레임 시간이 18.67ms이며 200프레임 이어졌고, TemporalSuperResolution과 SSAO 비용 증가가 확인됐습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 크게 증가했고 GPU/SSAO도 증가해 해상도·후처리 경로의 GPU 비용 상승이 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해상도 및 후처리 설정을 확인하고 해당 패스의 GPU 시간을 재측정하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  },
+  {
+   "title": "조명 비용 및 그림자 관련 열 확인",
+   "why": "구간 프레임 시간이 18.67ms이며 200프레임 이어졌습니다. 조명 비용 증가는 확인됐지만 그림자 비용 증가는 확인되지 않아 관련 열을 추가 점검합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights가 평소보다 증가해 조명 비용 상승이 확인됩니다. 이 구간에서 그림자 비용 자체의 증가는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "그림자 관련 RenderThread 및 draw-call 열의 구간 값과 평소 값을 비교해 그림자 비용 상승 여부를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "usage": {
+  "input": 17576,
+  "cached": 10585,
+  "output": 4131
+ },
+ "cost": 0.0028704499999999997,
+ "seconds": 20.545623064041138,
+ "capture": "capture_f",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

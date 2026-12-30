@@ -1,0 +1,62 @@
+{
+ "kind": "rule",
+ "tickets": [
+  {
+   "title": "actor_tick",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "garbage_collection",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "tool_calls": 0,
+ "usage": {
+  "input": 0,
+  "cached": 0,
+  "output": 0
+ },
+ "cost": 0.0,
+ "seconds": 0.16444134712219238,
+ "capture": "capture_d",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 2,
+  "evidence": 2
+ }
+}

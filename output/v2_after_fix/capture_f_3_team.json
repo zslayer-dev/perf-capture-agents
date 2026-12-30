@@ -1,0 +1,260 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 299,
+   "last": 498
+  },
+  {
+   "id": "S2",
+   "first": 802,
+   "last": 1001
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 구간 조사",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 S1에 top_changes를 실행해 변화가 큰 열을 확인하세요. 게임 스레드의 비대기 작업을 우선 살펴보고, actor_tick·animation·physics·garbage_collection·loading 관련 근거가 있는지 확인하세요. Wait, Idle, StartDelay 열은 원인으로 취급하지 말고, 근거가 확인된 원인만 보고하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 렌더링 및 GPU 구간 조사",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "먼저 S2에 top_changes를 실행해 변화가 큰 열을 확인하세요. 렌더링 작업과 GPU 부하를 우선 살펴보고, draw_calls·shadows_lights·resolution_post 관련 근거가 있는지 확인하세요. Wait, Idle, StartDelay 열은 원인으로 취급하지 말고, 근거가 확인된 원인만 보고하세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "Exclusive/GameThread/TickActors가 평소 0.1ms에서 16.96ms로 증가해 게임 스레드의 주요 비대기 작업으로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "Unreal Insights에서 해당 구간의 액터별 Tick 시간을 확인해 비용이 큰 액터를 찾으세요."
+    }
+   ],
+   "not_found": "애니메이션, 물리, 가비지 컬렉션, 로딩은 원인으로 확인할 근거가 부족합니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7593,
+    "cached": 5084,
+    "output": 790
+   },
+   "start": 3.6473052501678467,
+   "end": 13.792577743530273
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 증가해 TSR 관련 화면 처리 부하가 두드러집니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 및 관련 화면 처리 설정을 점검하고, 해당 단계의 GPU 시간이 줄어드는지 비교하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 처리 부하가 커진 근거가 있습니다. 그림자 지표는 증가하지 않아 그림자 원인으로 단정하지 않습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 설정과 GPU 조명 패스를 점검하고 조명 수나 조명 효과를 줄였을 때 부하가 변하는지 확인하세요."
+    }
+   ],
+   "not_found": "드로콜 증가는 확인되지 않았습니다: RHI/DrawCalls는 907.0 대 907.0이고 RHI/PrimitivesDrawn은 102582.0 대 102582.0입니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10457,
+    "cached": 7539,
+    "output": 1086
+   },
+   "start": 3.6607367992401123,
+   "end": 16.866015434265137
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.14252805709838867,
+   "end": 3.646305799484253,
+   "usage": {
+    "input": 754,
+    "cached": 0,
+    "output": 581
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 16.86701488494873,
+   "end": 19.639137983322144,
+   "usage": {
+    "input": 889,
+    "cached": 0,
+    "output": 383
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 Tick 비용 점검",
+   "why": "200프레임 구간에서 프레임 시간이 19.46ms로 가장 높고, TickActors가 기준 0.1ms에서 16.96ms로 증가했습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "Exclusive/GameThread/TickActors가 평소 0.1ms에서 16.96ms로 증가해 게임 스레드의 주요 비대기 작업으로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "Unreal Insights에서 해당 구간의 액터별 Tick 시간을 확인해 비용이 큰 액터를 찾으세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 19.46
+    }
+   ]
+  },
+  {
+   "title": "TSR 화면 처리 부하 점검",
+   "why": "같은 200프레임 구간의 프레임 시간은 18.67ms이며, TSR 시간이 기준 2.09ms에서 10.73ms로 증가했습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 증가해 TSR 관련 화면 처리 부하가 두드러집니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 및 관련 화면 처리 설정을 점검하고, 해당 단계의 GPU 시간이 줄어드는지 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 처리 부하 점검",
+   "why": "같은 200프레임 구간의 프레임 시간은 18.67ms이며, GPU Lights가 기준 0.21ms에서 1.53ms로 증가했습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 처리 부하가 커진 근거가 있습니다. 그림자 지표는 증가하지 않아 그림자 원인으로 단정하지 않습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 설정과 GPU 조명 패스를 점검하고 조명 수나 조명 효과를 줄였을 때 부하가 변하는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "usage": {
+  "input": 19693,
+  "cached": 12623,
+  "output": 2840
+ },
+ "cost": 0.00225323,
+ "seconds": 19.639137983322144,
+ "capture": "capture_f",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

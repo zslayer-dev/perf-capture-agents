@@ -1,0 +1,205 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 499,
+   "last": 741
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1: 게임·렌더 스레드와 GPU 병목 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 게임 스레드와 렌더 스레드의 실제 작업을 프로파일러에서 나눠 확인하고, 이어 GPU 작업을 확인하세요. FrameTime 24.51ms, GameThreadTime 24.22ms, RenderThreadTime 24.5ms, GPUTime 23.32ms로 모두 16.7ms 예산을 넘지만, 집계값만으로 원인을 특정할 수 없습니다. 세부 이벤트에서 액터 틱·애니메이션·물리와 드로콜·그림자/조명·해상도/후처리의 기여를 각각 확인하고, Wait·Idle·StartDelay 열은 원인으로 세지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드에서 액터 틱 작업이 크게 늘어 게임 스레드 병목의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "TickActors의 하위 액터별 틱 시간과 틱을 수행하는 액터 수를 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 시간이 평소보다 크게 증가해 GPU 병목에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 설정과 화면 해상도·업스케일링 설정을 바꿔 GPU 시간 변화를 비교하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights 작업이 평소보다 늘어 조명 처리도 GPU 병목에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "활성 조명 수와 조명별 비용을 확인하고 조명을 줄였을 때 GPU 시간을 비교하세요."
+    }
+   ],
+   "not_found": "렌더 스레드의 주요 증가 항목은 Visibility 대기(21.39ms, 평소 2.82ms)로 원인으로 세지 않았습니다. 렌더 스레드의 실제 작업에서 드로콜 또는 그림자 병목, 애니메이션·물리 병목을 뒷받침하는 근거는 확인되지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 6588,
+    "cached": 3543,
+    "output": 1451
+   },
+   "start": 3.5114264488220215,
+   "end": 13.764403820037842
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.16044926643371582,
+   "end": 3.5114264488220215,
+   "usage": {
+    "input": 577,
+    "cached": 0,
+    "output": 379
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 13.765408039093018,
+   "end": 16.06057572364807,
+   "usage": {
+    "input": 804,
+    "cached": 0,
+    "output": 256
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용 점검",
+   "why": "예산 초과 시간이 가장 커 우선 점검합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드에서 액터 틱 작업이 크게 늘어 게임 스레드 병목의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "TickActors의 하위 액터별 틱 시간과 틱을 수행하는 액터 수를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "TSR 및 업스케일링 설정 점검",
+   "why": "예산 초과 시간이 액터 틱 다음으로 커 GPU 비용을 확인합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 시간이 평소보다 크게 증가해 GPU 병목에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 설정과 화면 해상도·업스케일링 설정을 바꿔 GPU 시간 변화를 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 비용 점검",
+   "why": "예산 초과 시간이 세 분석 중 가장 작아 후순위로 둡니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights 작업이 평소보다 늘어 조명 처리도 GPU 병목에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "활성 조명 수와 조명별 비용을 확인하고 조명을 줄였을 때 GPU 시간을 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 7969,
+  "cached": 3543,
+  "output": 2086
+ },
+ "cost": 0.00152103,
+ "seconds": 16.06057572364807,
+ "capture": "capture_e",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

@@ -1,0 +1,293 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 299,
+   "last": 498,
+   "kind": "slow"
+  },
+  {
+   "id": "S2",
+   "first": 802,
+   "last": 1001,
+   "kind": "slow"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 병목 조사",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "top_changes부터 확인하세요. 요약상 FrameTime은 19.46ms(평소 5.93ms), GameThreadTime은 19.46ms(평소 2.33ms)이고 RenderThreadTime은 3.34ms(평소 5.93ms), GPUTime은 4.28ms(평소 4.26ms)입니다. 게임 스레드에서 변한 실제 작업을 우선 추적하고, 근거가 있을 때만 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 중 해당 원인을 확인하세요. Wait, Idle, StartDelay 열은 원인에서 제외하고, 필요하면 column_stats, find_columns, events로 확인하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 렌더링·GPU 병목 조사",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "top_changes부터 확인하세요. 요약상 FrameTime과 RenderThreadTime은 각각 18.67ms(평소 5.93ms), GPUTime은 17.42ms(평소 4.26ms)이고 GameThreadTime은 2.12ms(평소 2.33ms)입니다. 렌더링 및 GPU에서 변한 실제 작업을 우선 추적하고, 근거가 있을 때만 드로콜·그림자와 조명·화면 해상도와 후처리를 확인하세요. 스레드 간 대기 열을 원인으로 간주하지 말고, 필요하면 column_stats, find_columns, events로 확인하세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 실제 작업 중 TickActors가 크게 증가했고, Ticks/LabUnit도 평소보다 크게 늘어 액터 틱 병목을 뒷받침합니다. 렌더 스레드의 EventWait 증가는 대기 시간으로 원인 근거에서 제외했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2300.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 19.46,
+       "baseline": 2.33
+      }
+     ],
+     "next_check": "LabUnit 액터별 틱 횟수와 틱 실행 시간을 확인해 비용이 집중된 액터를 찾으세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7585,
+    "cached": 6191,
+    "output": 642
+   },
+   "start": 5.8015618324279785,
+   "end": 14.895883083343506
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 크게 늘어 화면 해상도·후처리 경로의 GPU 작업이 병목에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "캡처 구간의 내부 해상도와 Temporal Super Resolution 설정·GPU 비용을 평소 구간과 비교하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 작업이 모두 증가해 조명·가림 처리의 GPU 비용도 기여했을 가능성이 있습니다. 그림자 전용 지표는 증가하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 및 SSAO 설정과 GPU 패스별 비용을 비교하고, 그림자 패스가 아닌 조명·SSAO 비용인지 확인하세요."
+    }
+   ],
+   "not_found": "드로콜 증가 근거는 확인되지 않았습니다. 대기 시간 열은 원인으로 판단하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8280,
+    "cached": 6543,
+    "output": 1188
+   },
+   "start": 5.816114187240601,
+   "end": 17.114501237869263
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13985562324523926,
+   "end": 5.800554513931274,
+   "usage": {
+    "input": 836,
+    "cached": 0,
+    "output": 1021
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 17.115503072738647,
+   "end": 21.07541561126709,
+   "usage": {
+    "input": 1060,
+    "cached": 0,
+    "output": 658
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "LabUnit 액터 틱 비용 점검",
+   "why": "200프레임으로 이어졌고 frame time이 19.46ms로 다른 분석의 18.67ms보다 높아 먼저 확인합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 실제 작업 중 TickActors가 크게 증가했고, Ticks/LabUnit도 평소보다 크게 늘어 액터 틱 병목을 뒷받침합니다. 렌더 스레드의 EventWait 증가는 대기 시간으로 원인 근거에서 제외했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2300.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 19.46,
+       "baseline": 2.33
+      }
+     ],
+     "next_check": "LabUnit 액터별 틱 횟수와 틱 실행 시간을 확인해 비용이 집중된 액터를 찾으세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 19.46
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution 경로 점검",
+   "why": "200프레임 동안 frame time이 18.67ms인 구간의 GPU 비용 분석이며, 조명·SSAO 점검과는 원인이 달라 별도 작업으로 둡니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 크게 늘어 화면 해상도·후처리 경로의 GPU 작업이 병목에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "캡처 구간의 내부 해상도와 Temporal Super Resolution 설정·GPU 비용을 평소 구간과 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  },
+  {
+   "title": "조명·SSAO GPU 비용 점검",
+   "why": "200프레임 동안 frame time이 18.67ms인 구간의 GPU 비용 분석이며, Temporal Super Resolution 점검과는 원인이 달라 별도 작업으로 둡니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 작업이 모두 증가해 조명·가림 처리의 GPU 비용도 기여했을 가능성이 있습니다. 그림자 전용 지표는 증가하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 및 SSAO 설정과 GPU 패스별 비용을 비교하고, 그림자 패스가 아닌 조명·SSAO 비용인지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 12,
+ "usage": {
+  "input": 17761,
+  "cached": 12734,
+  "output": 3509
+ },
+ "cost": 0.00238454,
+ "seconds": 21.07541561126709,
+ "capture": "capture_f",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 8,
+  "evidence": 8
+ }
+}

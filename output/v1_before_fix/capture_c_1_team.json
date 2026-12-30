@@ -1,0 +1,126 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 842,
+   "last": 1021
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1: GPU·렌더 스레드 원인 미확정 (unknown)",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "FrameTime 25.2ms로 예산 16.7ms를 넘었고, GPUTime 23.76ms 및 RenderThreadTime 25.22ms도 높습니다. 먼저 GPU 패스별 시간 분석으로 병목을 좁히고, 화면 해상도·후처리와 그림자·조명 비용을 확인하세요. 이어 렌더 스레드의 드로콜 비용도 살펴보세요. 현재 요약 수치만으로 원인을 특정할 수 없으므로 각 항목의 실제 기여를 확인한 뒤 분류하세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 화면 해상도·후처리 계열 비용이 병목 후보로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "해상도와 TSR 설정을 비교하고, 그림자·조명 및 드로콜 지표도 별도로 확인하세요."
+    }
+   ],
+   "not_found": "도구 호출 한도 때문에 그림자·조명 비용과 드로콜 비용의 실제 기여는 확인하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5877,
+    "cached": 3237,
+    "output": 825
+   },
+   "start": 5.623627424240112,
+   "end": 15.4519202709198
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.6545553207397461,
+   "end": 5.623627424240112,
+   "usage": {
+    "input": 578,
+    "cached": 0,
+    "output": 647
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 15.453424453735352,
+   "end": 17.74561381340027,
+   "usage": {
+    "input": 529,
+    "cached": 0,
+    "output": 243
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "해상도·TSR 비용 점검",
+   "why": "180프레임 동안 프레임 시간이 25.2ms로 관측됐고 GPU/TemporalSuperResolution 비용 증가가 병목 후보로 확인되어 우선 점검합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 화면 해상도·후처리 계열 비용이 병목 후보로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "해상도와 TSR 설정을 비교하고, 그림자·조명 및 드로콜 지표도 별도로 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 6984,
+  "cached": 3237,
+  "output": 1715
+ },
+ "cost": 0.0012645700000000002,
+ "seconds": 17.74561381340027,
+ "capture": "capture_c",
+ "repeat": 1,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 1,
+  "evidence": 1
+ }
+}

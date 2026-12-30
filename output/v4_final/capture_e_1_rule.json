@@ -1,0 +1,62 @@
+{
+ "kind": "rule",
+ "tickets": [
+  {
+   "title": "actor_tick",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "resolution_post",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "tool_calls": 0,
+ "usage": {
+  "input": 0,
+  "cached": 0,
+  "output": 0
+ },
+ "cost": 0.0,
+ "seconds": 0.1676194667816162,
+ "capture": "capture_e",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 2,
+  "evidence": 2
+ }
+}

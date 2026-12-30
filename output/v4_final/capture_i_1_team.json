@@ -1,0 +1,608 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "H1",
+   "first": 299,
+   "last": 299,
+   "kind": "hitch"
+  },
+  {
+   "id": "S1",
+   "first": 300,
+   "last": 450,
+   "kind": "slow"
+  },
+  {
+   "id": "S2",
+   "first": 702,
+   "last": 851,
+   "kind": "slow"
+  },
+  {
+   "id": "S3",
+   "first": 949,
+   "last": 1048,
+   "kind": "slow"
+  },
+  {
+   "id": "H2",
+   "first": 1119,
+   "last": 1119,
+   "kind": "hitch"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "H1 급격한 프레임 정지 조사",
+   "segment_ids": [
+    "H1"
+   ],
+   "instruction": "먼저 top_changes로 299프레임의 변화를 확인한다. GameThreadTime과 RenderThreadTime 관련 열을 우선 살펴보고, 기다림 열은 원인으로 보지 않는다. 변화가 확인되면 column_stats, find_columns, events로 해당 프레임에서 원인을 뒷받침하는 근거가 있는지 확인한다.",
+   "id": "T1"
+  },
+  {
+   "title": "게임 스레드 중심의 지속 지연 조사",
+   "segment_ids": [
+    "S1",
+    "S3"
+   ],
+   "instruction": "각 구간에서 먼저 top_changes를 확인한다. GameThreadTime과 관련 작업 열을 우선 살펴 두 구간의 변화 양상이 서로 비슷한지 검토한다. 이후 column_stats, find_columns, events로 지속 지연을 설명하는 근거가 있는지 확인하고, Wait·Idle·StartDelay 열은 원인으로 취급하지 않는다.",
+   "id": "T2"
+  },
+  {
+   "title": "렌더 스레드·GPU 중심의 지속 지연 조사",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "먼저 top_changes로 구간의 변화를 확인한다. RenderThreadTime과 GPUTime 관련 열을 우선 살펴본 뒤, column_stats, find_columns, events로 렌더링 또는 GPU 작업에서 원인을 뒷받침하는 근거가 있는지 확인한다. Wait·Idle·StartDelay 열은 원인으로 취급하지 않는다.",
+   "id": "T3"
+  },
+  {
+   "title": "H2 급격한 프레임 정지 조사",
+   "segment_ids": [
+    "H2"
+   ],
+   "instruction": "먼저 top_changes로 1119프레임의 변화를 확인한다. GameThreadTime과 관련 작업 열을 우선 살펴보고, 기다림 열은 원인으로 보지 않는다. 변화가 확인되면 column_stats, find_columns, events로 해당 프레임에서 원인을 뒷받침하는 근거가 있는지 확인한다.",
+   "id": "T4"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "actor_tick",
+     "explanation": "TickActors 시간이 평소보다 크게 늘어 게임 스레드 정지에 기여했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 25.18,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "해당 프레임에서 틱이 오래 걸린 액터와 개별 틱 시간을 확인하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "draw_calls",
+     "explanation": "메시 드로 커맨드 캐시 생성 시간이 급증해 드로콜 준비 작업이 정지에 기여했을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/AllWorkers/FPrimitiveSceneInfo_CacheMeshDrawCommands",
+       "segment": 32.75,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "해당 프레임에서 드로 커맨드 캐시가 재생성된 프리미티브와 드로콜 수를 확인하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "RenderAssetStreaming 작업이 평소보다 크게 증가해 렌더 자산 스트리밍 작업이 정지에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/RenderAssetStreaming",
+       "segment": 37.49,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "해당 프레임에 스트리밍된 자산과 동기식 로딩 여부를 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8396,
+    "cached": 6516,
+    "output": 1621
+   },
+   "start": 6.453362703323364,
+   "end": 18.61886167526245
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThreadTime 상승과 함께 TickActors가 크게 늘었고, Ticks/Total도 평소보다 높습니다. RenderThread의 EventWait/Idle은 기다림이므로 원인으로 보지 않습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 25.99,
+       "baseline": 2.24
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 22.99,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "Ticks별 함수와 액터의 개별 시간·호출 수를 확인해 지연을 유발한 틱을 특정하세요."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "actor_tick",
+     "explanation": "S1과 비슷하게 GameThreadTime 상승이 두드러지고 TickActors도 크게 늘었습니다. RenderThread의 EventWait/Idle은 대기 시간이지 원인이 아닙니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.68,
+       "baseline": 2.24
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 17.35,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "Ticks별 함수와 액터의 개별 시간·호출 수를 확인해 지연을 유발한 틱을 특정하세요."
+    }
+   ],
+   "not_found": "개별 액터나 틱 함수는 특정하지 못했습니다.",
+   "error": "",
+   "tool_calls": 12,
+   "usage": {
+    "input": 10686,
+    "cached": 6904,
+    "output": 1566
+   },
+   "start": 6.468093395233154,
+   "end": 19.893613815307617
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 지속 지연의 주요 렌더링 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.39,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 19.97,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "Temporal Super Resolution을 비활성화하거나 품질을 낮춰 GPU 시간을 비교하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO가 모두 증가해 조명·앰비언트 오클루전 작업도 지연에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.71,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.24,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "조명과 SSAO를 각각 낮추거나 비활성화해 GPU 시간을 비교하세요."
+    }
+   ],
+   "not_found": "이벤트는 기록되지 않았으며, 그림자 전용 지표는 증가하지 않아 그림자 자체의 기여는 확인하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10415,
+    "cached": 8715,
+    "output": 1278
+   },
+   "start": 6.483117580413818,
+   "end": 20.43186640739441
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "H2",
+     "cause": "garbage_collection",
+     "explanation": "GameThread에서 GarbageCollection 시간이 67.53ms로 늘었고, GC 카운트가 평소 0에서 1로 증가했으며 해당 프레임에 GC 이벤트도 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.53,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트의 전체 로그와 메모리 사용량을 확인해 수집 대상 및 발생 조건을 추적하세요."
+    },
+    {
+     "segment_id": "H2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 184.07ms로 크게 늘었지만, 확인한 액터 틱 관련 열은 평소와 비슷해 이 시간을 특정 원인으로 분류할 근거가 부족합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 184.07,
+       "baseline": 0.08
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.11,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc 내부의 세부 프로파일러 이벤트를 캡처해 184.07ms를 소비한 작업을 식별하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8514,
+    "cached": 6558,
+    "output": 1310
+   },
+   "start": 6.502250909805298,
+   "end": 17.93248963356018
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.14690589904785156,
+   "end": 6.4523606300354,
+   "usage": {
+    "input": 1296,
+    "cached": 0,
+    "output": 938
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 20.433862447738647,
+   "end": 25.658885717391968,
+   "usage": {
+    "input": 1985,
+    "cached": 0,
+    "output": 930
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "H2 WorldTickMisc 내부 작업 식별",
+   "why": "가장 긴 순간 멈춤에서 184.07ms를 소비한 작업이 특정되지 않아 세부 프로파일링이 우선입니다.",
+   "findings": [
+    {
+     "id": "F9",
+     "segment_id": "H2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 184.07ms로 크게 늘었지만, 확인한 액터 틱 관련 열은 평소와 비슷해 이 시간을 특정 원인으로 분류할 근거가 부족합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 184.07,
+       "baseline": 0.08
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.11,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc 내부의 세부 프로파일러 이벤트를 캡처해 184.07ms를 소비한 작업을 식별하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 272.19
+    }
+   ]
+  },
+  {
+   "title": "H2 가비지 컬렉션 발생 조건 추적",
+   "why": "가장 긴 순간 멈춤에서 GC가 67.53ms를 차지하고 이벤트도 기록됐습니다.",
+   "findings": [
+    {
+     "id": "F8",
+     "segment_id": "H2",
+     "cause": "garbage_collection",
+     "explanation": "GameThread에서 GarbageCollection 시간이 67.53ms로 늘었고, GC 카운트가 평소 0에서 1로 증가했으며 해당 프레임에 GC 이벤트도 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.53,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트의 전체 로그와 메모리 사용량을 확인해 수집 대상 및 발생 조건을 추적하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 272.19
+    }
+   ]
+  },
+  {
+   "title": "H1 렌더 자산 스트리밍 지연 조사",
+   "why": "H1 순간 멈춤에서 RenderAssetStreaming이 37.49ms로 증가했습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "RenderAssetStreaming 작업이 평소보다 크게 증가해 렌더 자산 스트리밍 작업이 정지에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/RenderAssetStreaming",
+       "segment": 37.49,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "해당 프레임에 스트리밍된 자산과 동기식 로딩 여부를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 146.69
+    }
+   ]
+  },
+  {
+   "title": "H1 드로 커맨드 캐시 생성 조사",
+   "why": "H1 순간 멈춤에서 메시 드로 커맨드 캐시 생성이 32.75ms를 차지했습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "H1",
+     "cause": "draw_calls",
+     "explanation": "메시 드로 커맨드 캐시 생성 시간이 급증해 드로콜 준비 작업이 정지에 기여했을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/AllWorkers/FPrimitiveSceneInfo_CacheMeshDrawCommands",
+       "segment": 32.75,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "해당 프레임에서 드로 커맨드 캐시가 재생성된 프리미티브와 드로콜 수를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 146.69
+    }
+   ]
+  },
+  {
+   "title": "H1 액터 틱 지연 조사",
+   "why": "H1 순간 멈춤에서 TickActors가 25.18ms로 증가했습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "H1",
+     "cause": "actor_tick",
+     "explanation": "TickActors 시간이 평소보다 크게 늘어 게임 스레드 정지에 기여했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 25.18,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "해당 프레임에서 틱이 오래 걸린 액터와 개별 틱 시간을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 146.69
+    }
+   ]
+  },
+  {
+   "title": "지속 구간의 액터 틱 지연 조사",
+   "why": "S1과 S3에서 같은 액터 틱 원인이 관찰됐으며, S1은 더 긴 초과 시간과 프레임 수를 보입니다.",
+   "findings": [
+    {
+     "id": "F4",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThreadTime 상승과 함께 TickActors가 크게 늘었고, Ticks/Total도 평소보다 높습니다. RenderThread의 EventWait/Idle은 기다림이므로 원인으로 보지 않습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 25.99,
+       "baseline": 2.24
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 22.99,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "Ticks별 함수와 액터의 개별 시간·호출 수를 확인해 지연을 유발한 틱을 특정하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 151,
+     "frame_ms": 26.04
+    },
+    {
+     "id": "F5",
+     "segment_id": "S3",
+     "cause": "actor_tick",
+     "explanation": "S1과 비슷하게 GameThreadTime 상승이 두드러지고 TickActors도 크게 늘었습니다. RenderThread의 EventWait/Idle은 대기 시간이지 원인이 아닙니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.68,
+       "baseline": 2.24
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 17.35,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "Ticks별 함수와 액터의 개별 시간·호출 수를 확인해 지연을 유발한 틱을 특정하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 19.69
+    }
+   ]
+  },
+  {
+   "title": "S2 Temporal Super Resolution 비용 절감",
+   "why": "S2의 초과 프레임 수가 많고 GPU/TemporalSuperResolution이 12.39ms로 증가했습니다.",
+   "findings": [
+    {
+     "id": "F6",
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 지속 지연의 주요 렌더링 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.39,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 19.97,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "Temporal Super Resolution을 비활성화하거나 품질을 낮춰 GPU 시간을 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 150,
+     "frame_ms": 21.24
+    }
+   ]
+  },
+  {
+   "title": "S2 조명·SSAO 비용 절감",
+   "why": "S2에서 조명과 SSAO 작업이 함께 증가해 지속 지연에 기여한 것으로 보입니다.",
+   "findings": [
+    {
+     "id": "F7",
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO가 모두 증가해 조명·앰비언트 오클루전 작업도 지연에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.71,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.24,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "조명과 SSAO를 각각 낮추거나 비활성화해 GPU 시간을 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 150,
+     "frame_ms": 21.24
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 30,
+ "usage": {
+  "input": 41292,
+  "cached": 28693,
+  "output": 7643
+ },
+ "cost": 0.00536833,
+ "seconds": 25.658885717391968,
+ "capture": "capture_i",
+ "repeat": 1,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 16,
+  "evidence": 16
+ }
+}

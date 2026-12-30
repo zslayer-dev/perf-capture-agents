@@ -1,0 +1,265 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598
+  },
+  {
+   "id": "S2",
+   "first": 1109,
+   "last": 1109
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 지연 조사",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "게임 스레드에서 top_changes를 먼저 확인하고, 구간의 프레임 증가를 설명하는 비대기 항목을 찾으세요. 이어 events와 필요한 열을 확인해 actor_tick, animation, physics, garbage_collection, loading 중 어떤 항목이 실제로 기여하는지 근거를 구분하세요. Wait, Idle, StartDelay 항목은 원인으로 취급하지 말고, 근거가 없으면 원인을 단정하지 마세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 단일 프레임 급증 조사",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "해당 프레임의 게임 스레드에서 top_changes를 먼저 확인하고, events로 급증 시점의 비대기 작업을 추적하세요. 필요한 열을 추가로 확인해 actor_tick, animation, physics, garbage_collection, loading 중 기여가 확인되는 항목만 구분하세요. Wait, Idle, StartDelay는 원인이 아니며, 근거가 부족하면 판단 불가로 남기세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 증가했고, TickActors가 21.62ms로 평소 0.09ms보다 크게 늘었습니다. Ticks/Total도 증가해 액터 틱이 지연의 근거 있는 원인입니다. 이벤트 기록은 없으며, 애니메이션·물리·GC·로딩이 별도로 기여했다는 근거는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.09,
+       "baseline": 2.3
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "개별 액터 및 틱 함수별 실행 시간을 확인해 TickActors 증가를 만든 대상을 좁혀 보세요."
+    }
+   ],
+   "not_found": "S1에서 애니메이션, 물리, 가비지 컬렉션, 로딩이 별도로 기여했다는 근거는 확인하지 못했습니다.",
+   "error": "",
+   "tool_calls": 5,
+   "usage": {
+    "input": 7537,
+    "cached": 4900,
+    "output": 1116
+   },
+   "start": 7.1091673374176025,
+   "end": 18.102718830108643
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "GC 작업이 기록됐고 GameThread의 GarbageCollection 시간이 65.43ms로 증가해 급증에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 세부 이벤트와 수집 단계별 시간을 확인해 실제 중단 시간을 검증하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 190.49ms로 크게 늘었지만 세부 작업을 식별할 근거가 없어 액터 틱·애니메이션·물리·로딩 중 하나로 단정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc 내부의 세부 이벤트나 하위 프로파일링을 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7120,
+    "cached": 4683,
+    "output": 904
+   },
+   "start": 7.122678995132446,
+   "end": 17.07981538772583
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 1.4082231521606445,
+   "end": 7.107663631439209,
+   "usage": {
+    "input": 755,
+    "cached": 0,
+    "output": 741
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 18.10372257232666,
+   "end": 24.142163276672363,
+   "usage": {
+    "input": 963,
+    "cached": 0,
+    "output": 1085
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "TickActors 실행 시간 증가 원인 좁히기",
+   "why": "24.08ms가 240프레임 이어져 지속 영향이 크므로 먼저 개별 액터와 틱 함수의 실행 시간을 확인합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 증가했고, TickActors가 21.62ms로 평소 0.09ms보다 크게 늘었습니다. Ticks/Total도 증가해 액터 틱이 지연의 근거 있는 원인입니다. 이벤트 기록은 없으며, 애니메이션·물리·GC·로딩이 별도로 기여했다는 근거는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.09,
+       "baseline": 2.3
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "개별 액터 및 틱 함수별 실행 시간을 확인해 TickActors 증가를 만든 대상을 좁혀 보세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.08
+    }
+   ]
+  },
+  {
+   "title": "WorldTickMisc의 세부 작업 식별",
+   "why": "275.85ms인 프레임에서 WorldTickMisc가 190.49ms로 늘었지만 원인을 특정할 근거가 없어 하위 이벤트 확인이 필요합니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 190.49ms로 크게 늘었지만 세부 작업을 식별할 근거가 없어 액터 틱·애니메이션·물리·로딩 중 하나로 단정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc 내부의 세부 이벤트나 하위 프로파일링을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "GC 중단 시간 검증",
+   "why": "같은 275.85ms 프레임에서 GC 시간이 65.43ms로 기록됐으므로 세부 이벤트와 수집 단계별 시간을 확인합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "GC 작업이 기록됐고 GameThread의 GarbageCollection 시간이 65.43ms로 증가해 급증에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 세부 이벤트와 수집 단계별 시간을 확인해 실제 중단 시간을 검증하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  }
+ ],
+ "tool_calls": 11,
+ "usage": {
+  "input": 16375,
+  "cached": 9583,
+  "output": 3846
+ },
+ "cost": 0.00269803,
+ "seconds": 24.142163276672363,
+ "capture": "capture_d",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

@@ -1,0 +1,208 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598
+  },
+  {
+   "id": "S2",
+   "first": 1109,
+   "last": 1109
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 게임 스레드 병목 원인 확인 (unknown)",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "게임 스레드의 대기 시간이 아닌 실제 작업을 먼저 살펴보세요. 240프레임 구간에서 게임 스레드 비용을 만드는 이벤트를 확인하고, 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 관련 작업이 관여하는지 근거를 확인하세요. 현재 요약 수치만으로 특정 원인을 단정하지 마세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 — 단일 프레임 게임 스레드 급증 원인 확인 (unknown)",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "1109프레임의 게임 스레드 이벤트를 먼저 살펴보고, 해당 프레임에서 실제 작업 시간이 급증한 원인을 확인하세요. 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 관련 작업을 확인하되, Wait·Idle·StartDelay 열은 원인으로 보지 마세요. 현재 요약 수치만으로 특정 원인을 단정하지 마세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 실제 작업 중 TickActors가 21.62ms로 평소 0.09ms보다 크게 늘어 구간의 주요 병목 후보입니다. 대기 항목은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 비용과 호출 수를 프로파일링해 어떤 액터의 틱이 증가했는지 확인하세요."
+    }
+   ],
+   "not_found": "이벤트 기록은 없으며, 현재 근거만으로 애니메이션·물리·가비지 컬렉션·로딩 작업의 관여 여부는 확인할 수 없습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5294,
+    "cached": 2964,
+    "output": 752
+   },
+   "start": 3.7011497020721436,
+   "end": 11.451213836669922
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "1109프레임 이벤트에 GC가 기록됐고, 게임 스레드의 GarbageCollection 작업이 65.43ms(평소 0ms)로 증가해 실제 작업 시간 급증의 원인 중 하나로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "남은 급증분을 설명하는 WorldTickMisc 내부 작업을 추적해 액터 틱 등 구체적인 원인이 있는지 확인하세요."
+    }
+   ],
+   "not_found": "WorldTickMisc가 190.49ms(평소 0.09ms)로 크게 늘었지만, 제공된 근거만으로 내부 작업을 액터 틱·애니메이션·물리·로딩 중 하나로 특정할 수 없습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 9219,
+    "cached": 6646,
+    "output": 1045
+   },
+   "start": 3.7163259983062744,
+   "end": 16.028734922409058
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.14012813568115234,
+   "end": 3.7001454830169678,
+   "usage": {
+    "input": 725,
+    "cached": 0,
+    "output": 519
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 16.029735803604126,
+   "end": 19.525762796401978,
+   "usage": {
+    "input": 756,
+    "cached": 0,
+    "output": 506
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "TickActors 액터별 틱 비용과 호출 수 프로파일링",
+   "why": "TickActors가 평소 0.09ms에서 21.62ms로 늘어난 상태가 240프레임 이어져 지속적인 병목으로 우선 확인합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 실제 작업 중 TickActors가 21.62ms로 평소 0.09ms보다 크게 늘어 구간의 주요 병목 후보입니다. 대기 항목은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 비용과 호출 수를 프로파일링해 어떤 액터의 틱이 증가했는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.08
+    }
+   ]
+  },
+  {
+   "title": "GC 급증분과 WorldTickMisc 내부 작업 추적",
+   "why": "GC 작업이 평소 0ms에서 65.43ms로 늘었고 프레임 시간도 275.85ms였으므로, 단일 프레임이지만 큰 급증 원인을 추적합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "1109프레임 이벤트에 GC가 기록됐고, 게임 스레드의 GarbageCollection 작업이 65.43ms(평소 0ms)로 증가해 실제 작업 시간 급증의 원인 중 하나로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "남은 급증분을 설명하는 WorldTickMisc 내부 작업을 추적해 액터 틱 등 구체적인 원인이 있는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "usage": {
+  "input": 15994,
+  "cached": 9610,
+  "output": 2822
+ },
+ "cost": 0.0021455,
+ "seconds": 19.525762796401978,
+ "capture": "capture_d",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

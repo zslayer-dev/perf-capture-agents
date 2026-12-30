@@ -1,0 +1,102 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1 액터 틱 수 급증 조사 및 제한",
+   "why": "240프레임 동안 프레임 시간이 예산을 넘었고, 게임 스레드에서 액터 틱 처리 시간이 크게 늘어 지속 구간의 누적 영향이 가장 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 액터 틱 시간이 평소보다 크게 늘었으며, LabUnit 틱 수와 전체 대기 틱 수도 함께 급증했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록·호출 경로를 확인해 중복 틱이나 불필요한 매 프레임 처리를 줄이고, 동일 구간을 다시 캡처해 틱 수와 TickActors 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 WorldTickMisc의 미확인 지연 추적",
+   "why": "한 프레임에서 WorldTickMisc가 190.49ms로 기록되어 큰 지연의 상당 부분을 차지하지만, 제공된 자료만으로 구체 원인을 확정할 수 없습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 늘었지만 GC 시간과 별도로 기록되며, 해당 시간을 설명할 세부 원인 근거는 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "S2 프레임의 WorldTickMisc 하위 작업을 더 세분화해 캡처하고, 해당 프레임의 로그와 호출 스택을 대조하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 가비지 컬렉션 스파이크 완화",
+   "why": "S2에서 GC가 발생했고 평소 없던 가비지 컬렉션 시간이 65.43ms 기록되어 단일 프레임 지연에 기여했습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "이벤트에 GC가 기록됐고, GC 시간 및 전체 GC 시간이 모두 증가해 가비지 컬렉션이 지연 원인 중 하나로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전의 객체 생성·해제와 메모리 사용 패턴을 확인하고, GC 발생 시점과 수집 대상 규모를 추적하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 10,
+ "budget": 12,
+ "usage": {
+  "input": 11666,
+  "cached": 10230,
+  "output": 1820
+ },
+ "cost": 0.0011559,
+ "seconds": 14.829928874969482,
+ "capture": "capture_d",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 7,
+  "evidence": 7
+ }
+}

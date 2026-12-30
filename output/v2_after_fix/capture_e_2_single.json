@@ -1,0 +1,102 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "액터 틱 비용과 LabUnit 틱 급증 조사",
+   "why": "243프레임 동안 지속된 구간에서 액터 틱이 크게 늘어 가장 우선적으로 조사할 만합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "TickActors 시간이 평소보다 크게 늘었고 LabUnit 틱도 0에서 3000으로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "LabUnit 틱을 발생시키는 액터와 틱 빈도·불필요한 틱 실행을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution 비용 점검",
+   "why": "GPU에서 가장 큰 개별 비용 증가가 확인되어 화면 해상도·후처리 쪽을 다음 우선순위로 점검해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution 비용이 평소보다 크게 늘었습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "출력 해상도와 화면 비율, TSR 관련 설정을 바꿔 비용과 화질 변화를 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "조명·SSAO GPU 비용 점검",
+   "why": "조명과 SSAO 비용도 각각 평소보다 증가했으므로 별도로 확인할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 비용이 평소보다 증가했습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "활성 조명과 SSAO 설정을 단계적으로 낮춰 GPU 비용 변화가 재현되는지 확인하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 10839,
+  "cached": 9214,
+  "output": 1777
+ },
+ "cost": 0.00114314,
+ "seconds": 16.23677134513855,
+ "capture": "capture_e",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

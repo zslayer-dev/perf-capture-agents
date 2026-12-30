@@ -1,0 +1,188 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 842,
+   "last": 1021
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 렌더링 구간 원인 확인 (unknown)",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "GPU 작업을 먼저 확인하고, GPUTime 23.76ms(기준선 4.33ms)에서 어떤 작업이 늘었는지 조사하세요. 이어서 RenderThreadTime 25.22ms(기준선 6.19ms)와 FrameTime 25.2ms를 살펴보고, 드로콜·그림자와 조명·화면 해상도와 후처리 중 어떤 항목이 근거로 확인되는지 비교하세요. 제공된 요약만으로는 원인을 특정할 수 없으므로 원인을 단정하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 14.49ms로 기준선 2.09ms보다 크게 늘어 GPU 작업 증가의 주요 근거입니다. 렌더 스레드와 프레임 시간도 높지만, 대기 열은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.76,
+       "baseline": 4.33
+      }
+     ],
+     "next_check": "해상도 스케일과 Temporal Super Resolution 설정을 바꿔 GPUTime 및 해당 패스 시간이 함께 줄어드는지 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights가 기준선보다 증가해 조명 작업 증가 근거는 있습니다. 다만 이 값만으로 그림자 작업까지 증가했다고 단정할 수는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "DrawCall/ShadowDepths와 LightCount/UpdatedShadowMaps를 비교해 그림자 작업 및 조명 수가 실제로 늘었는지 확인하세요."
+    }
+   ],
+   "not_found": "드로콜 증가를 뒷받침하는 측정값은 확인되지 않았습니다. 따라서 드로콜 원인으로 분류하지 않았고, 그림자 증가도 별도 확인이 필요합니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 6231,
+    "cached": 3593,
+    "output": 1955
+   },
+   "start": 3.6253821849823,
+   "end": 18.1125226020813
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13388323783874512,
+   "end": 3.624382495880127,
+   "usage": {
+    "input": 578,
+    "cached": 0,
+    "output": 516
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 18.113523960113525,
+   "end": 20.79299569129944,
+   "usage": {
+    "input": 770,
+    "cached": 0,
+    "output": 363
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "Temporal Super Resolution 비용 줄이기",
+   "why": "180프레임 동안 프레임 시간이 25.2ms인 구간에서 GPUTime이 23.76ms로 기준선 4.33ms보다 크게 늘어 우선 점검합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 14.49ms로 기준선 2.09ms보다 크게 늘어 GPU 작업 증가의 주요 근거입니다. 렌더 스레드와 프레임 시간도 높지만, 대기 열은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.76,
+       "baseline": 4.33
+      }
+     ],
+     "next_check": "해상도 스케일과 Temporal Super Resolution 설정을 바꿔 GPUTime 및 해당 패스 시간이 함께 줄어드는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  },
+  {
+   "title": "조명·그림자 작업 증가 여부 확인",
+   "why": "같은 180프레임, 25.2ms 구간에서 GPU/Lights와 GPU/SSAO가 기준선보다 높지만, 그림자 작업 증가 여부는 DrawCall/ShadowDepths 등으로 추가 확인해야 합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights가 기준선보다 증가해 조명 작업 증가 근거는 있습니다. 다만 이 값만으로 그림자 작업까지 증가했다고 단정할 수는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "DrawCall/ShadowDepths와 LightCount/UpdatedShadowMaps를 비교해 그림자 작업 및 조명 수가 실제로 늘었는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 7579,
+  "cached": 3593,
+  "output": 2834
+ },
+ "cost": 0.0018515299999999999,
+ "seconds": 20.79299569129944,
+ "capture": "capture_c",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 4,
+  "evidence": 4
+ }
+}

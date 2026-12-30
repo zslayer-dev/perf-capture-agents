@@ -1,0 +1,54 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1 액터 틱 비용 최적화",
+   "why": "S1은 240프레임 이어졌고, 프레임 시간이 예산을 넘는 동안 게임 스레드의 TickActors 비용이 크게 증가해 우선 조치가 필요합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 늘어난 주된 근거는 TickActors의 급증입니다. RenderThread의 대기 시간은 원인 근거로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 24.04,
+       "baseline": 5.86
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 24.05,
+       "baseline": 2.29
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "TickActors를 유발하는 액터별 틱 비용을 프로파일링하고, 불필요한 틱을 비활성화하거나 틱 빈도를 낮춘 뒤 같은 구간에서 재측정하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 3,
+ "budget": 6,
+ "usage": {
+  "input": 5041,
+  "cached": 2911,
+  "output": 768
+ },
+ "cost": 0.00062611,
+ "seconds": 7.9454100131988525,
+ "capture": "capture_b",
+ "repeat": 1,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

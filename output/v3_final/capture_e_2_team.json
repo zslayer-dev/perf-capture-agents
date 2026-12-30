@@ -1,0 +1,215 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 499,
+   "last": 741
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 프레임 시간 초과 원인 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 S1에서 top_changes를 확인하고, 결과에 따라 column_stats·find_columns·events로 근거를 좁히세요. FrameTime 24.51ms로 16.7ms 예산을 넘으며 GameThreadTime 24.22ms, RenderThreadTime 24.5ms, GPUTime 23.32ms입니다. 각 스레드와 GPU에서 원인이 될 수 있는 항목을 따로 확인하고, Wait·Idle·StartDelay 열은 원인에서 제외하세요. 근거가 확인된 원인만 분류하고, 불충분하면 unknown으로 남기세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "Game Thread 시간 증가는 대부분 TickActors에서 확인되며, 액터 틱이 주요 원인입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 프로파일을 확인해 비용이 큰 액터와 틱 작업을 찾으세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution과 SSAO 시간이 평소보다 크게 늘어 화면 해상도·후처리 작업이 GPU 부하에 기여합니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해상도와 TSR·SSAO 설정을 바꿔 GPU 시간 변화를 비교하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights 시간이 평소보다 증가해 조명 작업도 부하에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "조명 수와 조명별 GPU 비용을 확인하고 설정을 조정해 비교하세요."
+    }
+   ],
+   "not_found": "Render Thread의 높은 시간은 EventWait/Visibility 대기이며 원인으로 분류하지 않았습니다. 확인한 그림자 비용 지표는 평소와 같고, 물리 시간도 증가하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8279,
+    "cached": 5308,
+    "output": 1576
+   },
+   "start": 2.686434030532837,
+   "end": 15.340689420700073
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13335824012756348,
+   "end": 2.685431718826294,
+   "usage": {
+    "input": 607,
+    "cached": 0,
+    "output": 342
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 15.342191934585571,
+   "end": 18.168288230895996,
+   "usage": {
+    "input": 822,
+    "cached": 0,
+    "output": 387
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용 최적화",
+   "why": "TickActors에서 확인된 시간이 가장 크고 243프레임 이어져 우선 점검합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "Game Thread 시간 증가는 대부분 TickActors에서 확인되며, 액터 틱이 주요 원인입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 프로파일을 확인해 비용이 큰 액터와 틱 작업을 찾으세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "TSR·SSAO 및 해상도 설정 최적화",
+   "why": "TSR과 SSAO의 GPU 시간이 기준보다 크게 늘었고 243프레임 이어져 다음으로 점검합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution과 SSAO 시간이 평소보다 크게 늘어 화면 해상도·후처리 작업이 GPU 부하에 기여합니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해상도와 TSR·SSAO 설정을 바꿔 GPU 시간 변화를 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "조명 GPU 비용 최적화",
+   "why": "GPU Lights 시간이 기준보다 늘었으며 243프레임 이어져 점검 대상입니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights 시간이 평소보다 증가해 조명 작업도 부하에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "조명 수와 조명별 GPU 비용을 확인하고 설정을 조정해 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 9708,
+  "cached": 5308,
+  "output": 2305
+ },
+ "cost": 0.00164558,
+ "seconds": 18.168288230895996,
+ "capture": "capture_e",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 4,
+  "evidence": 4
+ }
+}

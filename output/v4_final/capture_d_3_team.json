@@ -1,0 +1,253 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598,
+   "kind": "slow"
+  },
+  {
+   "id": "H1",
+   "first": 1109,
+   "last": 1109,
+   "kind": "hitch"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 지속적인 게임 스레드 초과",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 top_changes로 구간과 기준 구간의 차이를 확인하세요. 게임 스레드 영역을 우선 조사하고, 관련 열을 찾아 column_stats와 events로 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 중 무엇이 초과 상태와 함께 변하는지 확인하세요. 대기 시간 열은 원인으로 간주하지 말고, 근거가 확인된 항목만 보고하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "H1 — 단일 프레임 히치",
+   "segment_ids": [
+    "H1"
+   ],
+   "instruction": "먼저 top_changes로 히치 프레임과 직전 기준 구간의 차이를 확인하세요. 게임 스레드에서 급증한 작업을 우선 살펴보고, 관련 열을 찾아 column_stats와 events로 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 중 어떤 활동이 히치와 겹치는지 확인하세요. 대기 시간 열은 원인으로 간주하지 말고, 근거가 확인된 항목만 보고하세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 초과 구간에서 액터 틱 시간이 평소보다 크게 늘어 지속적인 초과의 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 프로파일을 확인해 어떤 액터의 틱이 시간을 많이 차지하는지 조사하세요."
+    }
+   ],
+   "not_found": "애니메이션·물리·가비지 컬렉션·로딩이 초과 원인인지 판단할 근거는 확인하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5521,
+    "cached": 4013,
+    "output": 938
+   },
+   "start": 3.871849536895752,
+   "end": 12.513480424880981
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드에서 가비지 컬렉션 시간이 크게 늘었고, 같은 프레임에 GC 이벤트도 기록되어 히치 원인으로 판단합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "인접 프레임의 GC 시작·종료 시점과 수집 대상 규모를 확인하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "게임 스레드의 비동기 로딩 시간이 기준보다 늘어 히치 프레임에 로딩 작업이 겹쳤습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.55,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "히치 전후의 비동기 로딩 요청과 로드 대상 에셋을 확인하세요."
+    }
+   ],
+   "not_found": "WorldTickMisc 급증만으로 액터 틱 작업을 특정할 수 없으며, 애니메이션·물리의 구체적인 급증 근거도 확인되지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5631,
+    "cached": 4174,
+    "output": 1024
+   },
+   "start": 3.8853769302368164,
+   "end": 12.086802005767822
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.14177942276000977,
+   "end": 3.8708512783050537,
+   "usage": {
+    "input": 838,
+    "cached": 0,
+    "output": 605
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 12.514477729797363,
+   "end": 14.721450328826904,
+   "usage": {
+    "input": 904,
+    "cached": 0,
+    "output": 261
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "가비지 컬렉션 히치 조사",
+   "why": "H1의 1프레임 히치에서 가비지 컬렉션 시간이 증가하고 GC 이벤트도 기록되어 먼저 확인합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드에서 가비지 컬렉션 시간이 크게 늘었고, 같은 프레임에 GC 이벤트도 기록되어 히치 원인으로 판단합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "인접 프레임의 GC 시작·종료 시점과 수집 대상 규모를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "비동기 로딩 히치 조사",
+   "why": "H1의 1프레임 히치에 기준보다 늘어난 비동기 로딩 작업이 겹쳤습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "게임 스레드의 비동기 로딩 시간이 기준보다 늘어 히치 프레임에 로딩 작업이 겹쳤습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.55,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "히치 전후의 비동기 로딩 요청과 로드 대상 에셋을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "액터 틱 초과 시간 조사",
+   "why": "240프레임 구간에서 액터 틱 시간이 크게 늘어 지속적인 초과의 원인으로 보입니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 초과 구간에서 액터 틱 시간이 평소보다 크게 늘어 지속적인 초과의 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 프로파일을 확인해 어떤 액터의 틱이 시간을 많이 차지하는지 조사하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.08
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 12,
+ "usage": {
+  "input": 12894,
+  "cached": 8187,
+  "output": 2828
+ },
+ "cost": 0.00196657,
+ "seconds": 14.722450256347656,
+ "capture": "capture_d",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "H1",
+    "loading"
+   ]
+  ],
+  "evidence_ok": 4,
+  "evidence": 4
+ }
+}

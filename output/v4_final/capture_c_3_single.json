@@ -1,0 +1,74 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1: Temporal Super Resolution 비용 점검",
+   "why": "180프레임 동안 예산을 넘긴 구간에서 GPU 비용 중 Temporal Super Resolution의 증가폭이 가장 커 우선 최적화 대상으로 삼습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 화면 해상도·후처리 경로가 느린 구간에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "업스케일러와 내부 렌더 해상도 설정을 바꿔 같은 장면에서 GPU/TemporalSuperResolution 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1: 조명·SSAO 비용 점검",
+   "why": "Temporal Super Resolution 다음으로 GPU 조명과 SSAO 시간이 평소보다 늘어, 해당 패스의 비용을 별도로 줄일 필요가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO가 각각 평소보다 증가해 조명·화면 공간 주변광 차폐 패스가 비용에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "조명 수와 SSAO 설정을 하나씩 낮춰 같은 장면에서 각 GPU 패스의 시간을 비교하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 9074,
+  "cached": 7292,
+  "output": 1305
+ },
+ "cost": 0.00090362,
+ "seconds": 11.871901988983154,
+ "capture": "capture_c",
+ "repeat": 3,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

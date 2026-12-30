@@ -1,0 +1,199 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S2 액터 틱 비용 줄이기",
+   "why": "160프레임 연속으로 예산을 넘겼고, 구간의 게임 스레드 시간 대부분이 액터 틱에서 발생해 누적 영향이 가장 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "액터 틱 비용이 평소보다 크게 늘었습니다. 렌더 스레드 대기 시간은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 22.47,
+       "baseline": 2.27
+      }
+     ],
+     "next_check": "틱 비용이 큰 액터를 프로파일링하고 불필요한 틱을 끄거나 틱 빈도를 낮춰 전후를 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 드로콜·렌더 지오메트리 감소",
+   "why": "202프레임 연속으로 초과했고, 드로콜과 그려지는 프리미티브가 크게 늘어난 것이 확인됩니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "draw_calls",
+     "explanation": "렌더 스레드 시간 증가와 함께 드로콜·프리미티브 수가 급증했습니다. 대기 계열 열이 아니라 실제 렌더 작업량 증가를 근거로 판단했습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      },
+      {
+       "column": "DrawCall/BeginOcclusionTests",
+       "segment": 8259.0,
+       "baseline": 855.0
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 19.58,
+       "baseline": 5.95
+      }
+     ],
+     "next_check": "문제가 발생한 장면에서 오브젝트·머티리얼별 드로콜과 프리미티브 기여도를 확인하고 인스턴싱, 배칭, 컬링을 적용해 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 TSR·후처리 GPU 비용 점검",
+   "why": "100프레임 연속으로 예산을 넘겼으며, TSR과 SSAO GPU 시간이 평소보다 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "resolution_post",
+     "explanation": "GPU 시간 증가에서 TSR 비용 상승이 특히 두드러지고 SSAO 비용도 늘었습니다. 이 구간의 후처리·해상도 관련 비용을 별도로 점검해야 합니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.3,
+       "baseline": 0.14
+      },
+      {
+       "column": "GPUTime",
+       "segment": 20.04,
+       "baseline": 4.27
+      }
+     ],
+     "next_check": "화면 해상도와 TSR 품질 설정을 고정·변경하는 A/B 캡처를 하고, SSAO를 별도로 껐을 때의 GPU 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 GPU 조명 패스 비용 확인",
+   "why": "S4의 장시간 초과 구간에서 조명 패스 비용이 상승해 후처리 비용과 별도로 확인할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간은 증가했지만 광원 수와 그림자 드로콜은 늘지 않았습니다. 광원 개수 증가보다는 조명 패스 자체의 비용을 확인해야 합니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      },
+      {
+       "column": "LightCount/All",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.06,
+       "baseline": 0.07
+      }
+     ],
+     "next_check": "해상도와 후처리 설정을 고정한 상태에서 광원 유형별 GPU 비용을 비교하고 조명 패스의 픽셀·셰이딩 비용을 추적하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 WorldTickMisc 급증 원인 추적",
+   "why": "단 한 프레임이지만 매우 큰 히치이며, GC로 설명되지 않는 WorldTickMisc 비용도 커서 별도 추적이 필요합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 증가했지만 이 열만으로는 구체적인 원인을 특정할 수 없습니다. 해당 프레임의 이벤트에는 GC 기록도 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 168.86,
+       "baseline": 0.09
+      },
+      {
+       "column": "FrameTime",
+       "segment": 256.44,
+       "baseline": 5.96
+      }
+     ],
+     "next_check": "프레임 199의 상세 트레이스에서 WorldTickMisc 하위 작업을 펼쳐 GC 구간과 나머지 작업을 구분하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 가비지 컬렉션 히치 완화",
+   "why": "S1에서 확인된 별도 원인이며, 한 프레임에 GC 비용이 집중됐습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "garbage_collection",
+     "explanation": "GC 구간이 발생했고, GC 비용이 평소보다 크게 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.36,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전 할당량과 수거 대상·시간을 추적하고, 할당 급증을 줄이거나 수거가 발생하는 시점을 조정해 비교하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 23,
+ "budget": 24,
+ "usage": {
+  "input": 28562,
+  "cached": 23220,
+  "output": 5610
+ },
+ "cost": 0.0035714,
+ "seconds": 34.07918310165405,
+ "capture": "capture_h",
+ "repeat": 1,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S4",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 17,
+  "evidence": 17
+ }
+}

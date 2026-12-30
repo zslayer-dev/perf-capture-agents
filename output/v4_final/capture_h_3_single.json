@@ -1,0 +1,230 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "H1 가비지 컬렉션 멈춤 줄이기",
+   "why": "가장 긴 순간 멈춤에서 가비지 컬렉션 시간이 평소보다 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션 구간과 GC 이벤트가 확인되어 이 멈춤의 명확한 원인 중 하나로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.36,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트 전후의 할당량과 수거 대상, 전체 GC를 유발한 호출 경로를 추적하세요."
+    }
+   ]
+  },
+  {
+   "title": "H1 WorldTickMisc 지연 원인 추적",
+   "why": "H1에서 분류되지 않은 WorldTickMisc 시간이 크게 늘어 추가 조사가 필요합니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 증가했지만 이 열만으로는 액터 틱 등 구체 원인으로 단정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 168.86,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "H1 프레임의 WorldTickMisc 하위 이벤트를 트레이스로 분해해 실제 호출 경로를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "순간 멈춤의 에셋 로딩 작업 줄이기",
+   "why": "H1과 H2 모두 로딩 관련 작업 시간이 증가해 두 순간 멈춤의 공통 원인으로 점검할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "AsyncLoading 시간이 평소보다 늘어 순간 멈춤에 일부 기여했을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.67,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "H1에서 동기 로딩이나 메인 스레드에 합류하는 비동기 로딩 작업이 있었는지 확인하세요."
+    },
+    {
+     "segment_id": "H2",
+     "cause": "loading",
+     "explanation": "RenderAssetStreaming 시간이 크게 늘어 에셋 스트리밍 작업이 순간 멈춤에 기여했을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/RenderAssetStreaming",
+       "segment": 37.27,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "H2 시점의 에셋 스트리밍 요청과 렌더 에셋 준비 작업이 게임 스레드를 막았는지 추적하세요."
+    }
+   ]
+  },
+  {
+   "title": "H2 장면의 드로콜 및 메시 명령 생성 줄이기",
+   "why": "H2에서 드로콜 수와 메시 드로콜 명령 캐시 작업이 급증해 렌더링 부담을 낮출 필요가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "H2",
+     "cause": "draw_calls",
+     "explanation": "드로콜 수가 크게 증가했고 메시 드로콜 명령 캐시 작업도 발생해 장면 렌더링 작업이 순간 멈춤에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "Exclusive/AllWorkers/FPrimitiveSceneInfo_CacheMeshDrawCommands",
+       "segment": 32.91,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "H2 직전 장면 전환에서 렌더링 대상과 드로콜이 급증한 액터·메시를 찾아 인스턴싱과 컬링을 점검하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 액터 틱 비용 낮추기",
+   "why": "느린 구간 중 누적 초과 시간이 가장 커 보이며, 게임 스레드 액터 틱이 직접 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "TickActors 시간이 크게 늘어난 것이 게임 스레드 병목의 직접 근거입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "S1에서 실행된 액터 틱의 상위 비용 항목과 불필요한 틱 빈도·활성 액터를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 장면 드로콜 수 줄이기",
+   "why": "S2는 가장 오래 이어진 느린 구간이며, 드로콜과 베이스패스 작업량이 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "draw_calls",
+     "explanation": "드로콜과 베이스패스 드로콜 수가 급증했고 렌더 스레드 시간도 증가해 드로콜 부담이 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "DrawCall/Basepass",
+       "segment": 7405.0,
+       "baseline": 1.0
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 19.58,
+       "baseline": 5.95
+      }
+     ],
+     "next_check": "S2의 렌더 대상과 베이스패스 드로콜을 만들어 내는 메시·머티리얼을 찾아 컬링, LOD, 인스턴싱을 점검하세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 TSR·후처리 GPU 비용 낮추기",
+   "why": "S3의 GPU 시간이 크게 늘었고 TSR과 SSAO 비용도 평소보다 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution이 크게 늘었고 SSAO 비용도 함께 증가해 화면 해상도·후처리 경로가 주요 GPU 부담으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.3,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "S3에서 TSR 품질·출력 해상도와 SSAO 설정을 각각 낮춰 GPU 시간 변화를 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 조명 셰이딩 비용 점검",
+   "why": "S3에서 후처리 외에도 조명 관련 GPU 시간이 평소보다 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 셰이딩도 느린 구간에 일부 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/RenderDeferredLighting",
+       "segment": 0.18,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "S3 장면의 영향이 큰 동적 조명과 조명 셰이딩 비용을 확인하고 조명별 비활성화 비교를 하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 30,
+ "budget": 30,
+ "usage": {
+  "input": 36348,
+  "cached": 28346,
+  "output": 6025
+ },
+ "cost": 0.00409616,
+ "seconds": 39.44387602806091,
+ "capture": "capture_h",
+ "repeat": 3,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 2,
+  "missed": [],
+  "extra": [
+   [
+    "H1",
+    "loading"
+   ],
+   [
+    "S3",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 15,
+  "evidence": 15
+ }
+}

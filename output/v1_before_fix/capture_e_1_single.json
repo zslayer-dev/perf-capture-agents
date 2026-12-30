@@ -1,0 +1,97 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "액터 틱 수 급증 조사 및 축소",
+   "why": "S1은 243프레임 지속됐고 액터 틱이 평소보다 크게 늘어, 확인된 원인 중 우선 영향이 가장 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "Game Thread의 TickActors가 21.7ms로 평소 0.09ms보다 크게 증가했고, 전체 틱 수도 28에서 3028로 늘었습니다. 액터 틱 작업량 급증이 프레임 예산 초과에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "해당 구간에서 틱을 수행한 액터와 LabUnit 틱 증가 원인을 찾아 불필요한 틱을 비활성화하거나 주기를 낮추세요."
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution 및 화면 후처리 비용 점검",
+   "why": "GPU의 Temporal Super Resolution 비용이 14.33ms로 커서, 16.7ms 예산 초과에 큰 영향을 줄 수 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 14.33ms로 평소 2.09ms보다 크게 증가했습니다. 화면 해상도·후처리 계열 비용이 두드러집니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해당 구간의 TSR 입력 해상도와 품질 설정을 낮춰 비교하고, SSAO 비용도 함께 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 비용 최적화",
+   "why": "GPU 조명 비용도 평소보다 늘어 있어, 장시간 이어진 구간의 추가 GPU 부담을 줄일 여지가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights가 2.06ms로 평소 0.2ms보다 증가했습니다. GPU 조명 처리 부담이 커진 것이 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "해당 구간의 활성 조명과 그림자 설정을 비교해 영향이 큰 조명이나 그림자 맵을 찾아 품질·범위를 조정하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 6038,
+  "cached": 4392,
+  "output": 1829
+ },
+ "cost": 0.00112302,
+ "seconds": 12.350449323654175,
+ "capture": "capture_e",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

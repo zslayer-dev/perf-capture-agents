@@ -1,0 +1,208 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 842,
+   "last": 1021
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 렌더링·GPU 부담 원인 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 top_changes로 S1의 변화가 큰 열을 확인한다. RenderThreadTime과 GPUTime이 높은 점을 바탕으로 렌더링·GPU 관련 열을 우선 살펴보고, 근거가 이어질 때 draw_calls, shadows_lights, resolution_post 해당 여부를 확인한다. 기다림을 나타내는 열은 원인으로 보지 말고, 수치만으로 원인을 단정하지 않는다.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 비용이 크게 증가해 화면 재구성·후처리 부담이 프레임 지연에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "TSR 및 후처리 품질 설정을 낮춘 캡처와 비교해 해당 GPU 비용이 함께 줄어드는지 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 비용 증가는 조명 처리 부담을 가리킵니다. 다만 그림자 관련 지표는 증가하지 않아 그림자 자체가 원인이라는 근거는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 수와 조명별 비용을 따로 기록해 조명 수를 줄였을 때 GPU/Lights 비용이 감소하는지 확인하세요."
+    }
+   ],
+   "not_found": "RHI/DrawCalls는 구간과 평소가 모두 907.0이므로 드로콜 증가 근거는 없습니다. EventWait 및 StartDelay 계열은 대기 시간이므로 원인으로 판단하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 14464,
+    "cached": 10975,
+    "output": 2000
+   },
+   "start": 3.408707857131958,
+   "end": 21.66862916946411
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13120698928833008,
+   "end": 3.407708168029785,
+   "usage": {
+    "input": 608,
+    "cached": 0,
+    "output": 489
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 21.6706280708313,
+   "end": 24.882912635803223,
+   "usage": {
+    "input": 805,
+    "cached": 0,
+    "output": 467
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "TSR 및 후처리 비용 최적화",
+   "why": "두 분석은 같은 180프레임·25.2ms 구간이며, F1에서 관측된 TSR 비용 증가가 더 커 먼저 점검합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution 비용이 크게 증가해 화면 재구성·후처리 부담이 프레임 지연에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "TSR 및 후처리 품질 설정을 낮춘 캡처와 비교해 해당 GPU 비용이 함께 줄어드는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  },
+  {
+   "title": "조명 처리 비용 최적화",
+   "why": "F1과 같은 구간에서 관측됐지만 GPU/Lights 비용 증가는 F1의 TSR 비용 증가보다 작아 다음 순위로 둡니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 비용 증가는 조명 처리 부담을 가리킵니다. 다만 그림자 관련 지표는 증가하지 않아 그림자 자체가 원인이라는 근거는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명 수와 조명별 비용을 따로 기록해 조명 수를 줄였을 때 GPU/Lights 비용이 감소하는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 15877,
+  "cached": 10975,
+  "output": 2956
+ },
+ "cost": 0.00207795,
+ "seconds": 24.882912635803223,
+ "capture": "capture_c",
+ "repeat": 3,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

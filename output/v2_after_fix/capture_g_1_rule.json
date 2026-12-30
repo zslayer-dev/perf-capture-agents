@@ -1,0 +1,138 @@
+{
+ "kind": "rule",
+ "tickets": [
+  {
+   "title": "actor_tick",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.98,
+       "baseline": 0.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "resolution_post",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.35,
+       "baseline": 2.09
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "garbage_collection",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "garbage_collection",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.96,
+       "baseline": 0.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "draw_calls",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "draw_calls",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "GPU/BeginOcclusionTests",
+       "segment": 1.89,
+       "baseline": 0.29
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "actor_tick",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S5",
+     "cause": "actor_tick",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 18.87,
+       "baseline": 0.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "resolution_post",
+   "why": "",
+   "findings": [
+    {
+     "segment_id": "S6",
+     "cause": "resolution_post",
+     "explanation": "",
+     "next_check": "",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 11.5,
+       "baseline": 2.09
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "tool_calls": 0,
+ "usage": {
+  "input": 0,
+  "cached": 0,
+  "output": 0
+ },
+ "cost": 0.0,
+ "seconds": 0.19549274444580078,
+ "capture": "capture_g",
+ "repeat": 1,
+ "score": {
+  "planted": 6,
+  "found": 6,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

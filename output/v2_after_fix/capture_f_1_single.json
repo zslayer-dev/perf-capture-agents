@@ -1,0 +1,122 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1 액터 틱 비용 줄이기",
+   "why": "두 구간 모두 200프레임 이어졌지만 S1의 프레임 시간 초과 폭이 더 커 우선 처리합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드에서 액터 틱 시간이 크게 늘었고, 틱 수 증가도 함께 관측됩니다. 렌더 스레드 대기 시간은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2300.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Basic/TicksQueued",
+       "segment": 2328.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "해당 구간에서 틱이 급증한 LabUnit 액터의 틱 등록·호출 경로와 불필요한 매 프레임 작업을 조사합니다."
+    }
+   ]
+  },
+  {
+   "title": "S2 TSR·화면 공간 효과 비용 줄이기",
+   "why": "S2의 초과는 S1보다 작지만 200프레임 지속됐고, TSR 비용이 평소보다 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU Temporal Super Resolution 비용이 크게 늘었습니다. SSAO도 함께 증가했지만 일반 Postprocessing 전체 비용은 증가하지 않아, 두 항목을 각각 확인할 필요가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      },
+      {
+       "column": "GPU/Postprocessing",
+       "segment": 0.27,
+       "baseline": 0.27
+      }
+     ],
+     "next_check": "S2에서 TSR의 입력 해상도와 화면 비율 설정을 확인하고, SSAO 품질·해상도 설정을 각각 낮춰 GPU 시간을 비교합니다."
+    }
+   ]
+  },
+  {
+   "title": "S2 조명 렌더링 비용 확인",
+   "why": "같은 200프레임 구간에서 GPU 조명 비용이 평소보다 증가해 별도 점검이 필요합니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights 시간이 증가해 조명 렌더링 비용이 늘어난 것으로 보입니다. 그림자 전용 지표는 증가하지 않아 그림자 비용으로 단정하지 않습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "S2에서 활성 조명 수와 조명별 비용을 확인하고, 조명을 하나씩 비활성화해 GPU Lights 시간이 어떻게 변하는지 비교합니다."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "budget": 12,
+ "usage": {
+  "input": 17111,
+  "cached": 12816,
+  "output": 2572
+ },
+ "cost": 0.0018436599999999998,
+ "seconds": 21.17620611190796,
+ "capture": "capture_f",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 10,
+  "evidence": 10
+ }
+}

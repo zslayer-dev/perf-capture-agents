@@ -1,0 +1,245 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "H1 가비지 컬렉션 hitch 완화",
+   "why": "가장 긴 순간 멈춤(H1)에서 GC 작업이 직접 관측되어 우선 조사합니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "GC 이벤트가 기록됐고, 같은 구간에서 GarbageCollection과 GarbageCollectionFull 시간이 평소보다 크게 늘었습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.07,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 18.8,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "H1 발생 시점의 GC 로그와 메모리 할당·수거 원인을 확인하고 수거 시점 및 대상 규모를 줄이세요."
+    }
+   ]
+  },
+  {
+   "title": "H1의 분류되지 않은 WorldTickMisc 지연 조사",
+   "why": "H1에서 가장 큰 미분류 Game Thread 작업이 확인되어, GC·로딩 외의 hitch 원인을 분리해 조사합니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 늘었지만 이 지표만으로 액터 틱 등 구체적인 원인으로 특정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 228.88,
+       "baseline": 0.11
+      }
+     ],
+     "next_check": "WorldTickMisc 내부의 하위 이벤트나 같은 프레임의 상세 트레이스를 확인해 실제 작업을 식별하세요."
+    }
+   ]
+  },
+  {
+   "title": "H1·H2 로딩 작업으로 인한 hitch 조사",
+   "why": "H1 다음으로 긴 hitch인 H2에도 로딩 관련 작업이 확인되어 두 hitch의 로딩 경로를 함께 점검합니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "AsyncLoading 시간이 평소보다 증가해 hitch에 일부 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.64,
+       "baseline": 0.02
+      }
+     ],
+     "next_check": "H1 프레임에 어떤 비동기 로드 요청이 처리됐는지 추적하고 동기화나 작업 집중을 줄이세요."
+    },
+    {
+     "segment_id": "H2",
+     "cause": "loading",
+     "explanation": "RenderAssetStreaming 시간이 크게 증가해 에셋 스트리밍 작업이 hitch에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/RenderAssetStreaming",
+       "segment": 37.53,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "H2 전후의 에셋 스트리밍 요청과 우선순위를 확인하고 필요한 에셋을 사전 로드하거나 분산하세요."
+    }
+   ]
+  },
+  {
+   "title": "H2 드로콜·장면 제출량 감소",
+   "why": "H2는 다음으로 긴 hitch이며 드로콜과 처리 프리미티브가 크게 늘어 렌더링 제출 비용을 우선 확인해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "H2",
+     "cause": "draw_calls",
+     "explanation": "드로콜 수와 그려진 프리미티브 수가 평소보다 급증했고 Render Thread 시간도 크게 늘었습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 83.05,
+       "baseline": 5.86
+      }
+     ],
+     "next_check": "H2에서 급증한 장면·액터의 드로콜을 추적하고 인스턴싱, 오클루전, 메시 병합으로 제출량을 줄이세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 액터 틱 작업량 감소",
+   "why": "순간 멈춤 작업 다음으로, 예산 초과분과 지속 프레임 수를 함께 봤을 때 S1이 가장 큰 느린 구간입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "TickActors 시간이 크게 늘었고 총 틱 수도 평소보다 급증했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 19.76,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2728.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2700.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "S1에서 틱을 수행한 액터와 반복 빈도를 찾아 불필요한 틱을 비활성화하거나 저빈도·이벤트 기반으로 전환하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 Temporal Super Resolution 비용 최적화",
+   "why": "S1 다음으로 예산 초과 누적이 큰 S2에서 GPU 시간이 증가했고 TSR 비용이 두드러집니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU 시간이 크게 늘어난 가운데 Temporal Super Resolution 시간이 평소보다 크게 증가해 화면 해상도·후처리 경로가 주요 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 19.78,
+       "baseline": 4.27
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 11.86,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "S2에서 TSR 입력·출력 해상도와 업스케일 설정을 비교하고 화면 해상도나 TSR 품질 단계를 조정해 영향을 측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 조명·앰비언트 오클루전 비용 점검",
+   "why": "S2에서 TSR 외에도 조명 및 오클루전 관련 GPU 작업이 늘어 별도 최적화 대상으로 확인합니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 시간이 모두 평소보다 증가해 조명·오클루전 렌더링 비용도 함께 늘었습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.72,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.24,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "S2에서 조명과 SSAO 설정·화면 점유 영향을 비교하고 품질 단계별 GPU 시간을 측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 지속 구간의 드로콜·장면 복잡도 감소",
+   "why": "S2 다음으로 예산 초과 누적이 큰 S3에서도 렌더링 제출량 급증이 이어져 지속 구간은 별도 작업으로 다룹니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "draw_calls",
+     "explanation": "드로콜과 그려진 프리미티브 수가 평소보다 크게 늘었고 Render Thread가 프레임 임계 경로를 차지합니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902218.0,
+       "baseline": 102582.0
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 19.86,
+       "baseline": 5.91
+      }
+     ],
+     "next_check": "S3에서 렌더링되는 장면의 드로콜·프리미티브 증가 원인을 찾아 인스턴싱, 오클루전, 메시 병합 효과를 검증하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 27,
+ "budget": 30,
+ "usage": {
+  "input": 36751,
+  "cached": 29695,
+  "output": 6086
+ },
+ "cost": 0.00404555,
+ "seconds": 39.16236186027527,
+ "capture": "capture_j",
+ "repeat": 2,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 2,
+  "missed": [],
+  "extra": [
+   [
+    "H1",
+    "loading"
+   ],
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 18,
+  "evidence": 18
+ }
+}

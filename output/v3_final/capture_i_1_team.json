@@ -1,0 +1,627 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 299,
+   "last": 450
+  },
+  {
+   "id": "S2",
+   "first": 702,
+   "last": 851
+  },
+  {
+   "id": "S3",
+   "first": 949,
+   "last": 1048
+  },
+  {
+   "id": "S4",
+   "first": 1119,
+   "last": 1119
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 우선 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "top_changes부터 확인하고 게임 스레드의 비대기 항목을 우선 조사하세요. 렌더 스레드와 GPU에도 상승이 있으므로, 각 영역의 실제 작업과 Wait·Idle·StartDelay 항목을 구분해 기여도를 확인하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 렌더링·GPU 분석",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "top_changes부터 확인하고 렌더 스레드와 GPU의 비대기 항목을 우선 조사하세요. Wait·Idle·StartDelay는 원인으로 보지 말고, 실제 렌더링 작업 중 어떤 항목이 프레임 예산 초과에 기여하는지 확인하세요.",
+   "id": "T2"
+  },
+  {
+   "title": "S3 게임 스레드 분석",
+   "segment_ids": [
+    "S3"
+   ],
+   "instruction": "top_changes부터 확인하고 게임 스레드의 비대기 항목을 우선 조사하세요. 다른 스레드의 대기 시간은 원인으로 간주하지 말고, 실제 게임 스레드 작업 중 기여 항목이 있는지 확인하세요.",
+   "id": "T3"
+  },
+  {
+   "title": "S4 단일 프레임 급증 분석",
+   "segment_ids": [
+    "S4"
+   ],
+   "instruction": "top_changes부터 확인하고 해당 프레임의 게임 스레드 비대기 항목과 이벤트를 우선 조사하세요. 평상시 구간과 다른 항목이 있는지 확인하고, Wait·Idle·StartDelay를 실제 작업과 구분해 급증 원인을 좁히세요.",
+   "id": "T4"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 비대기 작업은 TickActors가 23.0ms로 평소 0.09ms보다 크게 증가한 것이 주원인입니다. 틱 수도 3028회(평소 28회)이며, 렌더 스레드의 EventWait 19.75ms는 대기 시간이므로 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 23.0,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/EventWait",
+       "segment": 19.75,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit에서 어떤 액터가 대량 틱을 발생시키는지 확인하고 불필요한 틱이나 갱신 빈도를 줄여 보세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "draw_calls",
+     "explanation": "렌더 스레드 대기와 별개로 드로콜 수가 크게 늘었고 GPU의 오클루전 테스트와 베이스패스 작업도 증가했습니다. 실제 렌더링 작업 상승의 후보로 볼 수 있습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "GPU/BeginOcclusionTests",
+       "segment": 1.89,
+       "baseline": 0.29
+      },
+      {
+       "column": "GPU/Basepass",
+       "segment": 0.7,
+       "baseline": 0.15
+      },
+      {
+       "column": "Exclusive/RenderThread/InitViews_Scene",
+       "segment": 0.76,
+       "baseline": 0.17
+      }
+     ],
+     "next_check": "드로콜이 많은 액터와 오클루전 테스트 대상이 된 씬 요소를 확인하고 컬링 및 인스턴싱을 점검하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8512,
+    "cached": 5421,
+    "output": 1538
+   },
+   "start": 6.316821575164795,
+   "end": 19.24899983406067
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution과 SSAO 작업이 평소보다 크게 늘어 GPU 병목에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.39,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.24,
+       "baseline": 0.14
+      },
+      {
+       "column": "GPUTime",
+       "segment": 19.97,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "해당 구간의 렌더 해상도와 TSR·SSAO 설정을 확인하고 각 기능을 낮춰 GPU 시간이 줄어드는지 비교하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 작업이 평소보다 늘어 조명 처리도 프레임 예산 초과에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.71,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPUTime",
+       "segment": 19.97,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "조명 수와 조명별 GPU 비용을 확인하고 조명을 줄이거나 비용을 낮춰 비교하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8119,
+    "cached": 5285,
+    "output": 1157
+   },
+   "start": 6.330582857131958,
+   "end": 16.89856767654419
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 19.68ms로 늘었고, 비대기 작업인 TickActors가 17.35ms를 차지합니다. 틱 총횟수도 평소보다 크게 증가해 액터 틱이 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.68,
+       "baseline": 2.24
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 17.35,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2428.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱 횟수를 확인해 급증에 기여한 액터를 특정하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7590,
+    "cached": 4933,
+    "output": 895
+   },
+   "start": 6.344613552093506,
+   "end": 18.1440749168396
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "garbage_collection",
+     "explanation": "GC가 발생한 프레임이며 게임 스레드의 GarbageCollection 시간이 평소보다 크게 늘었습니다. 렌더 스레드의 긴 Idle은 대기 시간으로 보아 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.53,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 17.8,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 1119의 GC 추적에서 수집 단계별 시간과 호출 스택을 확인하세요."
+    },
+    {
+     "segment_id": "S4",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 184.07ms로 급증했지만, 세부 작업을 특정할 근거가 없습니다. TickActors 시간과 전체 Tick 수는 평소와 비슷해 액터 틱으로 단정하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 184.07,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.08,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 28.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "프레임 1119에서 WorldTickMisc 내부의 세부 이벤트나 호출 스택을 수집해 어떤 작업이 시간을 썼는지 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 11563,
+    "cached": 8251,
+    "output": 1454
+   },
+   "start": 6.358142137527466,
+   "end": 20.360745429992676
+  },
+  {
+   "task_id": "T1",
+   "attempt": 2,
+   "feedback": [
+    "[S1 draw_calls] GPU 6.6ms, 렌더 스레드 6.2ms라 주된 원인이 되기 어렵다"
+   ],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors가 23.0ms로 평소 0.09ms보다 크게 늘었고, 전체 틱 수도 3028로 평소 28보다 많아 프레임 지연의 주원인으로 보입니다. 렌더 스레드의 EventWait 19.75ms와 Idle 19.74ms는 대기 시간이며 원인으로 보지 않았습니다. GPU 6.6ms와 렌더 스레드 6.25ms는 프레임 시간 26.05ms에 비해 주원인이라고 보기 어렵습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 23.0,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 25.99,
+       "baseline": 2.24
+      },
+      {
+       "column": "Exclusive/RenderThread/EventWait",
+       "segment": 19.75,
+       "baseline": 0.0
+      },
+      {
+       "column": "RenderThreadIdle/Total",
+       "segment": 19.74,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "TickActors에 포함된 액터별 틱 시간과 틱 호출 수를 프로파일링해 어떤 액터가 증가분을 만들었는지 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 6134,
+    "cached": 3369,
+    "output": 1471
+   },
+   "start": 20.363637447357178,
+   "end": 31.44649076461792
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": [
+    "[S1 draw_calls] GPU 6.6ms, 렌더 스레드 6.2ms라 주된 원인이 되기 어렵다"
+   ]
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T1",
+   "attempt": 2,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.15235471725463867,
+   "end": 6.315813779830933,
+   "usage": {
+    "input": 1048,
+    "cached": 1045,
+    "output": 1043
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 31.447494506835938,
+   "end": 41.92188096046448,
+   "usage": {
+    "input": 1775,
+    "cached": 0,
+    "output": 2006
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 급증 원인 프로파일링 및 최적화",
+   "why": "TickActors가 크게 증가한 구간이 152프레임과 100프레임 이어져 지속적인 예산 초과에 미치는 영향이 가장 크므로 우선합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors가 23.0ms로 평소 0.09ms보다 크게 늘었고, 전체 틱 수도 3028로 평소 28보다 많아 프레임 지연의 주원인으로 보입니다. 렌더 스레드의 EventWait 19.75ms와 Idle 19.74ms는 대기 시간이며 원인으로 보지 않았습니다. GPU 6.6ms와 렌더 스레드 6.25ms는 프레임 시간 26.05ms에 비해 주원인이라고 보기 어렵습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 23.0,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 25.99,
+       "baseline": 2.24
+      },
+      {
+       "column": "Exclusive/RenderThread/EventWait",
+       "segment": 19.75,
+       "baseline": 0.0
+      },
+      {
+       "column": "RenderThreadIdle/Total",
+       "segment": 19.74,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "TickActors에 포함된 액터별 틱 시간과 틱 호출 수를 프로파일링해 어떤 액터가 증가분을 만들었는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 152,
+     "frame_ms": 26.05
+    },
+    {
+     "id": "F4",
+     "segment_id": "S3",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 19.68ms로 늘었고, 비대기 작업인 TickActors가 17.35ms를 차지합니다. 틱 총횟수도 평소보다 크게 증가해 액터 틱이 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.68,
+       "baseline": 2.24
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 17.35,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2428.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱 횟수를 확인해 급증에 기여한 액터를 특정하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 19.69
+    }
+   ]
+  },
+  {
+   "title": "TSR·SSAO GPU 비용 낮추기",
+   "why": "TSR·SSAO 비용 증가가 150프레임 이어졌으므로 장시간 지속되는 GPU 초과를 줄이는 작업으로 우선순위가 높습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution과 SSAO 작업이 평소보다 크게 늘어 GPU 병목에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.39,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.24,
+       "baseline": 0.14
+      },
+      {
+       "column": "GPUTime",
+       "segment": 19.97,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "해당 구간의 렌더 해상도와 TSR·SSAO 설정을 확인하고 각 기능을 낮춰 GPU 시간이 줄어드는지 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 150,
+     "frame_ms": 21.24
+    }
+   ]
+  },
+  {
+   "title": "조명 GPU 비용 낮추기",
+   "why": "조명 처리 비용 증가가 150프레임 이어져 지속적인 GPU 초과에 기여하므로 함께 우선적으로 최적화합니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 작업이 평소보다 늘어 조명 처리도 프레임 예산 초과에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.71,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPUTime",
+       "segment": 19.97,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "조명 수와 조명별 GPU 비용을 확인하고 조명을 줄이거나 비용을 낮춰 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 150,
+     "frame_ms": 21.24
+    }
+   ]
+  },
+  {
+   "title": "WorldTickMisc 세부 작업 추적",
+   "why": "단일 프레임에서 WorldTickMisc가 184.07ms로 크게 늘었지만 세부 원인은 확인되지 않아 호출 스택 확인이 필요합니다.",
+   "findings": [
+    {
+     "id": "F6",
+     "segment_id": "S4",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 184.07ms로 급증했지만, 세부 작업을 특정할 근거가 없습니다. TickActors 시간과 전체 Tick 수는 평소와 비슷해 액터 틱으로 단정하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 184.07,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.08,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 28.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "프레임 1119에서 WorldTickMisc 내부의 세부 이벤트나 호출 스택을 수집해 어떤 작업이 시간을 썼는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 272.19
+    }
+   ]
+  },
+  {
+   "title": "GC 수집 단계와 호출 스택 추적",
+   "why": "GC 시간이 크게 증가한 단일 프레임의 원인을 확인해야 하지만, 지속 프레임 수는 앞선 작업보다 적습니다.",
+   "findings": [
+    {
+     "id": "F5",
+     "segment_id": "S4",
+     "cause": "garbage_collection",
+     "explanation": "GC가 발생한 프레임이며 게임 스레드의 GarbageCollection 시간이 평소보다 크게 늘었습니다. 렌더 스레드의 긴 Idle은 대기 시간으로 보아 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.53,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 17.8,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 1119의 GC 추적에서 수집 단계별 시간과 호출 스택을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 272.19
+    }
+   ]
+  }
+ ],
+ "tool_calls": 30,
+ "usage": {
+  "input": 44741,
+  "cached": 28304,
+  "output": 9564
+ },
+ "cost": 0.0067087399999999995,
+ "seconds": 41.9228835105896,
+ "capture": "capture_i",
+ "repeat": 1,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 19,
+  "evidence": 19
+ }
+}

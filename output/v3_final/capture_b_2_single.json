@@ -1,0 +1,64 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "LabUnit 액터 틱 수 줄이기",
+   "why": "240프레임 동안 프레임 시간이 예산 16.7ms를 크게 넘었고, 게임 스레드의 액터 틱 비용이 증가분 대부분을 차지합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThreadTime이 24.05ms로 평소 2.29ms보다 높고, TickActors가 21.55ms로 증가했습니다. LabUnit 틱 3000회와 전체 틱 3028회가 관측되어 액터 틱이 주된 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.05,
+       "baseline": 2.29
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "FrameTime",
+       "segment": 24.04,
+       "baseline": 5.86
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록·호출 경로를 확인하고, 불필요한 틱을 비활성화하거나 호출 빈도를 낮춘 뒤 같은 구간에서 틱 수와 GameThreadTime을 비교하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 5,
+ "budget": 5,
+ "usage": {
+  "input": 10446,
+  "cached": 9374,
+  "output": 913
+ },
+ "cost": 0.00065744,
+ "seconds": 12.51697039604187,
+ "capture": "capture_b",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

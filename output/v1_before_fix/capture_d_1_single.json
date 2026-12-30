@@ -1,0 +1,127 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1: LabUnit 액터 틱 비용과 틱 수 줄이기",
+   "why": "240프레임 연속으로 예산을 넘겼고, 액터 틱이 21.62ms로 늘어 반복 구간의 우선 최적화 대상입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "Game Thread의 TickActors가 21.62ms로 평소 0.09ms보다 크게 늘었고, 틱 수도 3028로 평소 28보다 많습니다. Render Thread와 GPU 시간 증가는 보이지 않습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Basic/TicksQueued",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 24.09,
+       "baseline": 2.3
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 3.06,
+       "baseline": 5.96
+      },
+      {
+       "column": "GPUTime",
+       "segment": 4.25,
+       "baseline": 4.48
+      }
+     ],
+     "next_check": "LabUnit 틱을 호출하는 액터와 틱 빈도를 추적해 불필요한 틱을 끄거나 낮추고, 변경 후 같은 구간의 TickActors와 프레임 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: WorldTickMisc의 190ms 정체 원인 추적",
+   "why": "한 프레임짜리 구간이지만 예산을 크게 초과했고, WorldTickMisc가 190.49ms로 Game Thread 지연의 가장 큰 부분입니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 평소 0.09ms에서 190.49ms로 급증했지만, 기록된 TickActors와 AsyncLoading은 평소 수준이라 이 열만으로 구체 원인을 확정하기 어렵습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.09,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 0.01,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "프레임 1109의 CPU 트레이스를 수집해 WorldTickMisc 내부 호출을 세분화하고, 190ms를 소비한 작업을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: 가비지 컬렉션 일시 정지 완화",
+   "why": "단일 프레임에서 예산을 크게 초과한 구간에 GC가 65.43ms 기록되어, WorldTickMisc 정체와 별도로 점검할 만한 비용입니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "해당 구간에서 GC가 65.43ms 발생했고 GC 횟수도 1로 기록됐습니다. 평소 GC 시간과 횟수는 모두 0입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전의 할당량과 힙 상태, GC를 유발한 객체 수명을 조사해 해당 프레임의 수집 작업을 줄이거나 분산하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 11,
+ "budget": 12,
+ "usage": {
+  "input": 16516,
+  "cached": 11811,
+  "output": 2833
+ },
+ "cost": 0.00200511,
+ "seconds": 19.866201877593994,
+ "capture": "capture_d",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 12,
+  "evidence": 12
+ }
+}

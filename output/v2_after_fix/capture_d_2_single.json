@@ -1,0 +1,107 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1: LabUnit 액터 틱 수와 비용 줄이기",
+   "why": "240프레임 이어진 구간으로, 프레임 시간이 예산을 넘은 상태가 가장 오래 지속되어 우선 처리합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThread의 TickActors 비용이 크게 늘었고, LabUnit 틱 수도 평소보다 3000 증가했습니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 24.08,
+       "baseline": 5.96
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록 수와 틱이 필요한 조건을 점검하고, 불필요한 액터 틱을 비활성화하거나 빈도를 낮춰 다시 측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: WorldTickMisc 190ms 급증 원인 추적",
+   "why": "한 프레임짜리 구간이지만 WorldTickMisc 비용이 190.49ms로 커, 프레임 급증의 큰 부분을 차지합니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 증가했지만 이 집계만으로 구체적인 원인을 판별할 근거는 없습니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 275.85,
+       "baseline": 5.96
+      },
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "프레임 1109에서 WorldTickMisc 아래의 세부 타이밍을 추가 캡처해 어떤 작업이 시간을 썼는지 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: GC 발생 및 메모리 할당 패턴 점검",
+   "why": "한 프레임에서 GC 비용이 65.43ms로 증가했으며, 같은 구간에 GC가 한 번 기록됐습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "GC 비용과 GC 횟수가 평소보다 증가해 해당 프레임의 지연에 기여했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전의 할당량과 수거 대상 증가 원인을 추적하고, GC 발생 시점 및 증분 수거 설정을 점검하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 9,
+ "budget": 12,
+ "usage": {
+  "input": 11619,
+  "cached": 8728,
+  "output": 2233
+ },
+ "cost": 0.00149288,
+ "seconds": 17.039464950561523,
+ "capture": "capture_d",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 8,
+  "evidence": 8
+ }
+}

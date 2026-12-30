@@ -1,0 +1,107 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "지속적인 액터 틱 비용 줄이기",
+   "why": "S1은 240프레임 동안 예산을 넘었고, 액터 틱 시간이 평소보다 크게 늘어 지속 구간의 우선순위가 가장 높습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간 증가와 함께 TickActors가 크게 늘었습니다. 렌더 스레드 대기는 기다린 시간이므로 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 24.08,
+       "baseline": 5.96
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "틱 시간이 큰 액터와 해당 틱 로직을 찾아 불필요한 틱을 비활성화하거나 작업을 분산하세요."
+    }
+   ]
+  },
+  {
+   "title": "WorldTickMisc의 긴 구간 원인 추적",
+   "why": "S2 한 프레임에서 WorldTickMisc가 190.49ms로 크게 늘었으며, 확인된 세부 열만으로는 원인을 특정할 수 없습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 대부분의 큰 비용을 차지하지만, 확인한 하위 틱 열은 평소와 비슷해 구체적인 원인을 단정할 근거가 부족합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.09,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/EngineTickMisc",
+       "segment": 0.11,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc 내부의 세부 마커를 추가로 계측해 해당 프레임에서 실행된 작업을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "가비지 컬렉션 비용 줄이기",
+   "why": "S2의 단일 프레임에서 가비지 컬렉션 비용이 발생했습니다. WorldTickMisc 추적 다음으로 GC 실행 조건과 비용을 확인하세요.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션 시간이 평소보다 늘었고 해당 구간에서 GC 이벤트도 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC를 유발한 할당량과 수집 시점을 확인하고, 필요하면 수집 작업을 분산하거나 할당을 줄이세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 11,
+ "budget": 11,
+ "usage": {
+  "input": 10585,
+  "cached": 7959,
+  "output": 2564
+ },
+ "cost": 0.00162419,
+ "seconds": 17.168208599090576,
+ "capture": "capture_d",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 8,
+  "evidence": 8
+ }
+}

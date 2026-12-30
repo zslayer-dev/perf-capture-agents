@@ -1,0 +1,205 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 499,
+   "last": 741
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 초과 구간 원인 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 S1의 top_changes를 확인한 뒤, 게임 스레드·렌더 스레드·GPU의 실제 작업 열을 살펴보세요. Wait, Idle, StartDelay 열은 원인으로 보지 말고, 상위 변화 열과 추가 근거를 대조해 어떤 영역을 조사할지 판단하세요. 현재 제공된 요약만으로는 구체적인 원인을 단정하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors 작업이 크게 늘어 액터 틱을 우선 조사할 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간과 이 구간에서 틱을 많이 소비한 액터를 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 작업 시간이 증가해 화면 해상도·후처리 경로를 조사할 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "해당 구간의 출력 해상도, 업스케일 설정 및 후처리 비용을 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights 작업이 증가해 조명 비용을 조사할 근거가 있습니다. 확인된 값만으로 그림자 비용 증가는 뒷받침되지 않습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 구간 중 활성화되거나 비용이 증가한 조명을 확인하세요."
+    }
+   ],
+   "not_found": "렌더 스레드의 상위 변화는 EventWait/Visibility 대기이며 원인으로 보지 않았습니다. DrawCalls와 PrimitivesDrawn은 평소와 같고, 확인한 그림자 관련 열도 증가하지 않아 드로콜 또는 그림자 증가를 원인으로 판단할 근거는 부족합니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8535,
+    "cached": 5529,
+    "output": 1526
+   },
+   "start": 3.239455461502075,
+   "end": 15.97071099281311
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13046908378601074,
+   "end": 3.238459348678589,
+   "usage": {
+    "input": 607,
+    "cached": 0,
+    "output": 444
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 15.97071099281311,
+   "end": 19.016472816467285,
+   "usage": {
+    "input": 811,
+    "cached": 0,
+    "output": 410
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용 조사",
+   "why": "243프레임 구간의 프레임 시간은 24.51ms로 같으며, 확인된 작업 시간 중 TickActors가 21.7ms로 가장 큽니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors 작업이 크게 늘어 액터 틱을 우선 조사할 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간과 이 구간에서 틱을 많이 소비한 액터를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution 비용 조사",
+   "why": "같은 243프레임 구간에서 확인된 작업 시간은 14.33ms로, 액터 틱 다음으로 큽니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 작업 시간이 증가해 화면 해상도·후처리 경로를 조사할 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "해당 구간의 출력 해상도, 업스케일 설정 및 후처리 비용을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 비용 조사",
+   "why": "같은 243프레임 구간에서 확인된 GPU Lights 작업 시간은 2.06ms로 앞선 두 항목보다 작습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights 작업이 증가해 조명 비용을 조사할 근거가 있습니다. 확인된 값만으로 그림자 비용 증가는 뒷받침되지 않습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 구간 중 활성화되거나 비용이 증가한 조명을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 9953,
+  "cached": 5529,
+  "output": 2380
+ },
+ "cost": 0.0016876900000000002,
+ "seconds": 19.016472816467285,
+ "capture": "capture_e",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

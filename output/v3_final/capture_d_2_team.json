@@ -1,0 +1,246 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598
+  },
+  {
+   "id": "S2",
+   "first": 1109,
+   "last": 1109
+  }
+ ],
+ "tasks": [
+  {
+   "title": "게임 스레드 병목 확인",
+   "segment_ids": [
+    "S1",
+    "S2"
+   ],
+   "instruction": "두 구간은 요약상 게임 스레드 시간이 프레임 시간 대부분을 차지하므로 함께 분석한다. 먼저 S1과 S2 각각 top_changes를 확인하고, Wait·Idle·StartDelay 열은 원인 후보에서 제외한다. 게임 스레드의 비대기 작업에서 변화가 큰 열을 살펴 액터 틱, 애니메이션, 물리, 가비지 컬렉션, 로딩 등 근거가 있는 원인을 구분하고, 근거가 부족하면 unknown으로 둔다. 특히 단일 프레임인 S2의 급증이 어떤 열에 대응하는지 확인한다.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 비대기 작업 중 TickActors가 크게 늘어 액터 틱이 주된 병목으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱을 수행하는 액터 수를 확인하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "단일 프레임에서 GarbageCollection이 증가했고 해당 프레임에 GC 이벤트도 기록되어 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트 주변의 할당량과 수집 대상 객체 수를 확인하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 증가했지만 하위 원인을 특정할 근거가 부족합니다. TickActors, Physics, AsyncLoading은 급증하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.09,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/Physics",
+       "segment": 0.03,
+       "baseline": 0.04
+      },
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 0.01,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "1109 프레임의 WorldTickMisc 내부 작업을 세부 트레이스로 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 11,
+   "usage": {
+    "input": 13184,
+    "cached": 9555,
+    "output": 1208
+   },
+   "start": 4.439095735549927,
+   "end": 16.304295778274536
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13802361488342285,
+   "end": 4.439095735549927,
+   "usage": {
+    "input": 755,
+    "cached": 0,
+    "output": 756
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 16.30580449104309,
+   "end": 20.131435871124268,
+   "usage": {
+    "input": 909,
+    "cached": 0,
+    "output": 602
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용과 틱 수행 액터 수 조사",
+   "why": "24.08ms 프레임이 240프레임 이어져 장시간 지속되는 병목이므로 우선 조사합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 비대기 작업 중 TickActors가 크게 늘어 액터 틱이 주된 병목으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱을 수행하는 액터 수를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.08
+    }
+   ]
+  },
+  {
+   "title": "GC 이벤트 주변의 할당과 수집 대상 확인",
+   "why": "단일 프레임이 275.85ms였고 GC 이벤트가 기록되어 있어 큰 순간 지연의 원인을 확인합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "단일 프레임에서 GarbageCollection이 증가했고 해당 프레임에 GC 이벤트도 기록되어 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트 주변의 할당량과 수집 대상 객체 수를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "WorldTickMisc 내부 작업 세부 트레이스",
+   "why": "F2와 같은 275.85ms 단일 프레임에서 크게 증가했지만 하위 원인이 특정되지 않아 내부 작업 확인이 필요합니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 증가했지만 하위 원인을 특정할 근거가 부족합니다. TickActors, Physics, AsyncLoading은 급증하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.09,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/Physics",
+       "segment": 0.03,
+       "baseline": 0.04
+      },
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 0.01,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "1109 프레임의 WorldTickMisc 내부 작업을 세부 트레이스로 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  }
+ ],
+ "tool_calls": 11,
+ "usage": {
+  "input": 14848,
+  "cached": 9555,
+  "output": 2566
+ },
+ "cost": 0.00190785,
+ "seconds": 20.13243556022644,
+ "capture": "capture_d",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 7,
+  "evidence": 7
+ }
+}

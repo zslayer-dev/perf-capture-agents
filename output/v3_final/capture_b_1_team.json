@@ -1,0 +1,136 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 병목 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "게임 스레드에서 프레임 시간 증가에 기여한 변화를 먼저 확인하세요. Wait, Idle, StartDelay 열은 원인으로 취급하지 말고, 실제 작업 중 actor_tick, animation, physics, garbage_collection, loading 관련 근거가 있는지 살펴보세요. 근거가 확인되지 않은 원인은 단정하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 24.05ms로 증가했고, 실제 작업인 TickActors도 평소 0.09ms에서 21.55ms로 늘어 프레임 지연의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.05,
+       "baseline": 2.29
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱 호출 수를 확인해 비용이 큰 액터를 식별하세요."
+    }
+   ],
+   "not_found": "animation, physics, garbage_collection, loading의 원인을 뒷받침하는 근거는 확인하지 못했습니다. RenderThread의 EventWait/Idle 증가는 기다린 시간이므로 원인으로 보지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7462,
+    "cached": 4987,
+    "output": 720
+   },
+   "start": 5.272107839584351,
+   "end": 14.401164293289185
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 1.2058610916137695,
+   "end": 5.272107839584351,
+   "usage": {
+    "input": 607,
+    "cached": 0,
+    "output": 421
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 14.402672529220581,
+   "end": 16.11493682861328,
+   "usage": {
+    "input": 569,
+    "cached": 0,
+    "output": 149
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용이 큰 액터 식별",
+   "why": "240프레임에서 프레임 시간이 24.04ms이고 TickActors가 21.55ms를 차지해 주요 원인으로 보이므로 우선 점검합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 24.05ms로 증가했고, 실제 작업인 TickActors도 평소 0.09ms에서 21.55ms로 늘어 프레임 지연의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.05,
+       "baseline": 2.29
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간과 틱 호출 수를 확인해 비용이 큰 액터를 식별하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.04
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 8638,
+  "cached": 4987,
+  "output": 1290
+ },
+ "cost": 0.00105997,
+ "seconds": 16.11493682861328,
+ "capture": "capture_b",
+ "repeat": 1,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 2,
+  "evidence": 2
+ }
+}

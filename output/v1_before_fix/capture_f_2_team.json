@@ -1,0 +1,250 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 299,
+   "last": 498
+  },
+  {
+   "id": "S2",
+   "first": 802,
+   "last": 1001
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 게임 스레드 구간 원인 확인 (unknown)",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "게임 스레드의 세부 프로파일을 먼저 확인하세요. FrameTime과 GameThreadTime은 각각 19.46ms이며, RenderThreadTime은 3.34ms, GPUTime은 4.28ms입니다. 액터 틱, 애니메이션, 물리, 가비지 컬렉션, 로딩 관련 항목을 살펴보고 어떤 항목이 시간을 차지하는지 확인하세요. 현재 요약만으로는 원인을 특정하지 마세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 — 렌더 스레드·GPU 구간 원인 확인 (unknown)",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "렌더 스레드와 GPU의 세부 프로파일을 먼저 확인하세요. FrameTime과 RenderThreadTime은 각각 18.67ms이고 GPUTime은 17.42ms이며, GameThreadTime은 2.12ms입니다. 드로콜, 그림자와 조명, 화면 해상도와 후처리 항목을 살펴보고 시간을 차지하는 부분이 있는지 확인하세요. 현재 요약만으로는 원인을 특정하지 마세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드에서 TickActors가 평소보다 크게 증가해 게임 스레드 병목의 원인 후보로 확인됩니다. Wait 계열 항목은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "개별 액터 틱의 비용을 확인해 어떤 액터가 증가를 주도하는지 살펴보세요."
+    }
+   ],
+   "not_found": "애니메이션, 물리, 가비지 컬렉션, 로딩이 별도 원인인지 판단할 근거는 확인하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 3428,
+    "cached": 1227,
+    "output": 793
+   },
+   "start": 3.6560139656066895,
+   "end": 10.33427906036377
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘었고 GPU/SSAO도 증가해 화면 해상도·후처리 계열의 비용이 두드러집니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "TSR 및 SSAO 설정과 렌더링 해상도를 낮춰 GPU 시간이 얼마나 줄어드는지 비교하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 처리 시간이 평소보다 증가해 조명 비용이 원인 후보입니다. 이 수치만으로 그림자 비용까지 특정할 수는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 그림자 맵 처리 시간을 확인하고 조명·그림자 설정을 각각 낮춰 비교하세요."
+    }
+   ],
+   "not_found": "드로콜 증가를 뒷받침하는 수치가 확인되지 않아 드로콜을 원인으로 판단하지 않았습니다. 그림자 전용 비용도 확인되지 않아 그림자 자체의 기여는 특정할 수 없습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7966,
+    "cached": 5403,
+    "output": 1289
+   },
+   "start": 3.671142101287842,
+   "end": 15.629672527313232
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13147902488708496,
+   "end": 3.6560139656066895,
+   "usage": {
+    "input": 724,
+    "cached": 0,
+    "output": 621
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 15.630671977996826,
+   "end": 19.302931547164917,
+   "usage": {
+    "input": 874,
+    "cached": 0,
+    "output": 561
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "게임 스레드 액터 틱 비용 점검",
+   "why": "200프레임에서 보고된 프레임 시간이 19.46ms로 가장 높으므로 먼저 액터별 틱 비용을 확인합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드에서 TickActors가 평소보다 크게 증가해 게임 스레드 병목의 원인 후보로 확인됩니다. Wait 계열 항목은 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "개별 액터 틱의 비용을 확인해 어떤 액터가 증가를 주도하는지 살펴보세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 19.46
+    }
+   ]
+  },
+  {
+   "title": "TSR·SSAO 및 렌더링 해상도 비용 점검",
+   "why": "200프레임에서 TSR과 SSAO 증가가 확인되어, 조명 비용 점검보다 먼저 설정 변경 효과를 비교합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘었고 GPU/SSAO도 증가해 화면 해상도·후처리 계열의 비용이 두드러집니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "TSR 및 SSAO 설정과 렌더링 해상도를 낮춰 GPU 시간이 얼마나 줄어드는지 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 및 그림자 비용 분리 점검",
+   "why": "200프레임 동안 GPU 조명 시간이 증가했지만, 분석에서 그림자 비용은 특정되지 않아 조명과 그림자 비용을 나눠 확인합니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 처리 시간이 평소보다 증가해 조명 비용이 원인 후보입니다. 이 수치만으로 그림자 비용까지 특정할 수는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 그림자 맵 처리 시간을 확인하고 조명·그림자 설정을 각각 낮춰 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "usage": {
+  "input": 12992,
+  "cached": 6630,
+  "output": 3264
+ },
+ "cost": 0.0023345,
+ "seconds": 19.302931547164917,
+ "capture": "capture_f",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 4,
+  "evidence": 4
+ }
+}

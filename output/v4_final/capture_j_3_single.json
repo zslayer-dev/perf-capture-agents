@@ -1,0 +1,210 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "H1 멈춤에서 GC와 WorldTickMisc 원인 분리",
+   "why": "가장 긴 순간 멈춤이며, 게임 스레드에 GC와 별도의 큰 WorldTickMisc 시간이 함께 기록됐습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "GC가 발생했고 GarbageCollection 작업도 평소보다 크게 기록돼 멈춤의 일부를 설명합니다.",
+     "evidence": [
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.07,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 399의 GC 세부 로그에서 전체 수집 여부와 각 GC 단계의 소요 시간을 확인하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 228.88ms로 크게 나타나지만, 이 열만으로 구체적인 원인을 확정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 228.88,
+       "baseline": 0.11
+      }
+     ],
+     "next_check": "프레임 399의 GameThread 트레이스를 열어 WorldTickMisc 안에서 시간을 쓴 하위 작업을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "H2 멈춤에서 에셋 스트리밍과 드로콜 폭증 조사",
+   "why": "두 번째 순간 멈춤이며, 스트리밍 작업과 드로콜·씬 인스턴스 수의 큰 증가가 함께 확인됩니다.",
+   "findings": [
+    {
+     "segment_id": "H2",
+     "cause": "loading",
+     "explanation": "RenderAssetStreaming 시간이 평소보다 크게 늘어 에셋 스트리밍이 멈춤에 기여했을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/RenderAssetStreaming",
+       "segment": 37.53,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "프레임 949 전후에 스트리밍된 에셋과 동기 대기 또는 리소스 준비 작업을 추적하세요."
+    },
+    {
+     "segment_id": "H2",
+     "cause": "draw_calls",
+     "explanation": "드로콜과 GPU 씬 인스턴스 수가 크게 늘었고, 메시 드로콜 명령 캐시 작업도 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "GPUSceneInstanceCount",
+       "segment": 8405.0,
+       "baseline": 905.0
+      },
+      {
+       "column": "Exclusive/AllWorkers/FPrimitiveSceneInfo_CacheMeshDrawCommands",
+       "segment": 31.69,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 949에서 드로콜을 늘린 액터와 메시를 찾아 인스턴싱·컬링 적용 여부를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 지속 구간의 액터 틱 비용 낮추기",
+   "why": "지속 구간 중 예산 초과분과 프레임 수를 함께 보면 우선 개선 대상으로 볼 수 있고, 액터 틱 시간이 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "TickActors 시간이 19.76ms로 늘었고, 총 틱 수와 대기열도 평소보다 크게 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 19.76,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2728.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Basic/TicksQueued",
+       "segment": 2728.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "S1 구간에서 틱 수가 급증한 액터를 찾아 틱 빈도 조절, 비활성화 또는 작업 분산을 검토하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 지속 구간의 TSR 및 조명 GPU 비용 줄이기",
+   "why": "S1 다음으로 예산 초과 상태가 이어졌으며, GPU 시간과 화면 처리·조명 비용이 함께 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution 시간이 크게 늘어 GPU 병목의 주요 후보이며 SSAO 비용도 증가했습니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 19.78,
+       "baseline": 4.27
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 11.86,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.24,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "S2에서 TSR 품질·화면 비율과 SSAO 설정을 각각 낮춰 GPU 시간이 얼마나 줄어드는지 비교하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 평소보다 증가해 조명 처리도 별도 비용 요인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.72,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "S2에서 조명별 GPU 비용을 프로파일링하고 비싼 조명 또는 조명 효과를 줄여 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 지속 구간의 드로콜 및 씬 인스턴스 수 줄이기",
+   "why": "S2와 비슷한 프레임 수 동안 예산을 넘겼지만 초과 폭은 더 작으며, 렌더 스레드 비용과 드로콜 수 증가가 확인됩니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "draw_calls",
+     "explanation": "드로콜, 베이스패스 호출, GPU 씬 인스턴스가 평소보다 크게 늘어 렌더 스레드 병목에 기여했을 가능성이 높습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "DrawCall/Basepass",
+       "segment": 7405.0,
+       "baseline": 1.0
+      },
+      {
+       "column": "GPUSceneInstanceCount",
+       "segment": 8405.0,
+       "baseline": 905.0
+      }
+     ],
+     "next_check": "S3 구간에서 베이스패스 호출과 인스턴스 수를 늘리는 오브젝트를 찾아 병합·인스턴싱·컬링을 적용하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 27,
+ "budget": 36,
+ "usage": {
+  "input": 26876,
+  "cached": 18609,
+  "output": 4226
+ },
+ "cost": 0.00312579,
+ "seconds": 28.07317590713501,
+ "capture": "capture_j",
+ "repeat": 3,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 17,
+  "evidence": 17
+ }
+}

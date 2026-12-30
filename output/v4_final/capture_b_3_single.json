@@ -1,0 +1,55 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1: 액터 틱 폭증 조사 및 최적화",
+   "why": "240프레임 동안 예산 초과가 이어졌고, 게임 스레드의 액터 틱 시간이 평소보다 크게 늘어 가장 먼저 점검해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱 시간이 21.55ms로 평소 0.09ms보다 크게 늘었고, LabUnit 틱 수가 3000회로 관측됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "LabUnit의 틱이 급증한 이유와 틱당 작업량을 추적하고, 불필요한 틱을 비활성화하거나 작업을 분산하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 8212,
+  "cached": 6938,
+  "output": 823
+ },
+ "cost": 0.00060828,
+ "seconds": 9.92235255241394,
+ "capture": "capture_b",
+ "repeat": 3,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

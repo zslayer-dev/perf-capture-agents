@@ -1,0 +1,62 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "TSR·후처리 GPU 비용 줄이기",
+   "why": "S1은 180프레임 동안 프레임 시간이 16.7ms 예산을 넘었고, 확인된 비용 증가 중 Temporal Super Resolution이 가장 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 후처리 계열의 GPU 비용이 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "S1에서 TSR의 내부 단계별 GPU 시간과 적용 해상도·품질 설정을 비교해 비용이 급증한 설정을 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간도 평소보다 늘어 조명 처리 비용이 추가로 프레임 시간을 밀어 올렸을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "S1에서 조명별 GPU 비용과 그림자 사용 여부를 비교해 비용 증가에 기여한 조명을 좁히세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 8744,
+  "cached": 6996,
+  "output": 1343
+ },
+ "cost": 0.00091626,
+ "seconds": 11.817570209503174,
+ "capture": "capture_c",
+ "repeat": 1,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 2,
+  "evidence": 2
+ }
+}

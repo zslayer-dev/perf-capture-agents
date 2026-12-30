@@ -1,0 +1,178 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 842,
+   "last": 1021
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 GPU·렌더 경로 조사",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 top_changes로 이 구간에서 두드러지는 비대기 열을 확인하세요. 그 결과를 바탕으로 GPU와 렌더 스레드 영역을 우선 살펴보고, 필요하면 column_stats, find_columns, events로 드로콜·그림자와 조명·해상도와 후처리 관련 근거가 있는지 확인하세요. Wait, Idle, StartDelay 열은 원인으로 취급하지 말고, 근거가 부족하면 원인을 단정하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 화면 해상도·후처리 경로의 부하가 두드러집니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "내부 렌더 해상도와 TSR 설정이 이 구간에서 달라졌는지 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 비용이 모두 증가해 GPU 조명·화면 공간 효과 부하가 추가 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "조명 패스와 SSAO의 설정 및 GPU 비용을 세부 캡처로 확인하세요."
+    }
+   ],
+   "not_found": "드로콜 증가는 확인되지 않았습니다. RHI/DrawCalls는 907.0 대 907.0이고 DrawCall/Lights는 24.0 대 24.0입니다. 그림자 드로콜도 0.0 대 0.0입니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10666,
+    "cached": 7675,
+    "output": 1114
+   },
+   "start": 3.886786937713623,
+   "end": 16.78131866455078
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.3150515556335449,
+   "end": 3.8852829933166504,
+   "usage": {
+    "input": 608,
+    "cached": 0,
+    "output": 571
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 16.7828266620636,
+   "end": 19.57762312889099,
+   "usage": {
+    "input": 695,
+    "cached": 0,
+    "output": 341
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "화면 해상도·TSR 경로 점검",
+   "why": "180프레임 동안 프레임 시간이 25.2ms로 같아 다른 항목보다 우선순위를 구분할 근거가 없습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 화면 해상도·후처리 경로의 부하가 두드러집니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "내부 렌더 해상도와 TSR 설정이 이 구간에서 달라졌는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  },
+  {
+   "title": "조명·SSAO 비용 점검",
+   "why": "180프레임 동안 프레임 시간이 25.2ms로 같아 다른 항목보다 우선순위를 구분할 근거가 없습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 비용이 모두 증가해 GPU 조명·화면 공간 효과 부하가 추가 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "조명 패스와 SSAO의 설정 및 GPU 비용을 세부 캡처로 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 11969,
+  "cached": 7675,
+  "output": 2026
+ },
+ "cost": 0.0015191500000000001,
+ "seconds": 19.57762312889099,
+ "capture": "capture_c",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

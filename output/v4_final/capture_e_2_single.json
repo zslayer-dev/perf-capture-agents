@@ -1,0 +1,98 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1: 액터 틱 수와 틱 비용 줄이기",
+   "why": "S1은 243프레임 이어진 느린 구간이며, 게임 스레드의 액터 틱 시간과 틱 수가 평소보다 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱에 21.7ms가 들렸고 총 틱 수가 3028로 증가해, 게임 스레드 병목의 직접 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "S1에서 틱을 수행한 액터를 프로파일링해 불필요한 틱을 비활성화하거나 틱 빈도를 낮추세요."
+    }
+   ]
+  },
+  {
+   "title": "S1: TSR 및 화면 해상도 설정 점검",
+   "why": "같은 지속 구간에서 GPU 시간이 크게 늘었고, 그중 Temporal Super Resolution 비용 증가가 두드러집니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 비용이 평소보다 크게 증가해 화면 해상도·업스케일링 설정을 점검할 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.32,
+       "baseline": 4.24
+      }
+     ],
+     "next_check": "S1에서 내부 렌더 해상도와 TSR 품질 설정을 확인하고, 낮춘 설정에서 GPU 시간이 줄어드는지 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1: 조명 비용 점검",
+   "why": "S1의 GPU 조명 패스 비용이 평소보다 증가해, 장시간 지속되는 GPU 부하를 줄일 별도 점검이 필요합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 평소보다 늘어 조명 처리 부하가 증가한 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "S1 장면의 활성 조명과 그림자 사용 여부를 확인하고, 조명 수나 그림자 설정을 줄여 비용 변화를 비교하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 6280,
+  "cached": 4623,
+  "output": 1875
+ },
+ "cost": 0.0011494300000000001,
+ "seconds": 12.929920673370361,
+ "capture": "capture_e",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

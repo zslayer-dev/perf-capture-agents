@@ -1,0 +1,241 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "GC 정지 시간 줄이기",
+   "why": "H2는 272.19ms로 가장 긴 순간 멈춤이며, GC 실행이 직접 기록됐다.",
+   "findings": [
+    {
+     "segment_id": "H2",
+     "cause": "garbage_collection",
+     "explanation": "GC 이벤트가 기록됐고 GC 구간도 평소보다 크게 늘어 멈춤의 일부 원인으로 보인다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.53,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 17.8,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 전후 할당량과 수집 대상 수를 추적해 수집 빈도와 Full GC 발생 조건을 확인한다."
+    }
+   ]
+  },
+  {
+   "title": "WorldTickMisc 내부 작업 계측",
+   "why": "H2의 가장 큰 Game Thread 작업은 WorldTickMisc지만, 현재 캡처만으로 구체 원인을 특정할 수 없다.",
+   "findings": [
+    {
+     "segment_id": "H2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 184.07ms로 크게 늘었고, 기록된 AsyncLoading만으로는 이를 설명하기 어렵다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 184.07,
+       "baseline": 0.08
+      },
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.65,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "WorldTickMisc 하위 작업을 세분화해 캡처하고, GC와 겹치지 않는 비용을 확인한다."
+    }
+   ]
+  },
+  {
+   "title": "H1 에셋 스트리밍 정지 완화",
+   "why": "H1에서 에셋 스트리밍 작업이 평소보다 크게 늘어 순간 멈춤에 기여했다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "RenderAssetStreaming이 37.49ms로 증가해 해당 프레임의 로딩 작업이 정지 원인 중 하나로 보인다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/RenderAssetStreaming",
+       "segment": 37.49,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "H1 시점의 스트리밍 요청과 동기 대기 여부를 확인하고 로딩을 분산하거나 비동기화한다."
+    }
+   ]
+  },
+  {
+   "title": "H1 액터 틱 급증 억제",
+   "why": "H1에서는 액터 틱 비용과 틱 수가 함께 크게 늘었다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "actor_tick",
+     "explanation": "TickActors가 25.18ms로 늘었고 전체 틱 수도 평소보다 크게 증가했다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 25.18,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "H1 프레임에서 틱이 급증한 액터를 찾아 불필요한 틱을 끄고 틱 빈도나 배치 처리를 조정한다."
+    }
+   ]
+  },
+  {
+   "title": "H1 드로콜 및 메시 명령 생성량 축소",
+   "why": "H1에서는 메시 드로 명령 생성 비용과 렌더링 작업량 지표가 크게 늘었다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "draw_calls",
+     "explanation": "메시 드로 명령 캐시 작업이 32.75ms로 증가했고 드로콜과 그려진 프리미티브 수도 평소보다 크게 늘었다.",
+     "evidence": [
+      {
+       "column": "Exclusive/AllWorkers/FPrimitiveSceneInfo_CacheMeshDrawCommands",
+       "segment": 32.75,
+       "baseline": 0.0
+      },
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      }
+     ],
+     "next_check": "H1에서 새로 추가되거나 갱신된 프리미티브와 메시 드로 명령을 추적해 불필요한 드로콜을 줄인다."
+    }
+   ]
+  },
+  {
+   "title": "느린 구간 액터 틱 비용 최적화",
+   "why": "S1과 S3 모두 Game Thread가 병목이고 액터 틱 비용이 크게 늘었으며, 두 구간을 함께 개선할 수 있다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "151프레임 동안 FrameTime이 26.04ms였고, TickActors가 22.99ms로 증가했다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 26.04,
+       "baseline": 5.87
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 22.99,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "S1에서 시간을 많이 쓰는 액터 틱을 프로파일링해 틱 빈도와 불필요한 업데이트를 줄인다."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "actor_tick",
+     "explanation": "100프레임 동안 Game Thread가 19.68ms였고, 그중 TickActors가 17.35ms로 증가했다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.68,
+       "baseline": 2.24
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 17.35,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "S1과 같은 액터 틱 최적화를 적용한 뒤 S3에서 틱 비용이 함께 줄었는지 확인한다."
+    }
+   ]
+  },
+  {
+   "title": "S2 TSR 비용 낮추기",
+   "why": "S2는 150프레임 동안 예산을 넘겼고, GPU에서 TSR 비용 증가가 가장 두드러진다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution이 12.39ms로 늘어 GPU 프레임 시간의 큰 부분을 차지한다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.39,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 19.97,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "S2에서 TSR의 화면 비율과 업스케일 설정을 조정해 GPU 시간 변화를 비교한다."
+    }
+   ]
+  },
+  {
+   "title": "S2 조명 및 AO 비용 점검",
+   "why": "S2의 TSR 외에도 조명과 AO 패스 시간이 늘어 GPU 병목에 추가로 기여한다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 시간이 모두 평소보다 늘었다. 제공된 지표에서는 ShadowDepths 드로콜 증가가 확인되지 않아 조명/AO 비용에 초점을 둔다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.71,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.24,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "S2에서 조명별 GPU 비용과 AO 설정을 각각 바꿔 측정해 증가분의 원인을 분리한다."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 25,
+ "budget": 29,
+ "usage": {
+  "input": 28978,
+  "cached": 21280,
+  "output": 7066
+ },
+ "cost": 0.004515600000000001,
+ "seconds": 40.09495687484741,
+ "capture": "capture_i",
+ "repeat": 3,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 18,
+  "evidence": 18
+ }
+}

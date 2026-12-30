@@ -1,0 +1,93 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "TSR·SSAO GPU 비용 최적화",
+   "why": "180프레임 동안 예산을 넘겼고, TSR 비용 증가가 GPU에서 가장 큰 항목으로 확인됩니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPUTime이 평소보다 높고 Temporal Super Resolution 비용이 크게 늘었습니다. SSAO 비용도 함께 증가해 화면 해상도·후처리 경로를 우선 점검할 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 25.2,
+       "baseline": 6.2
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.76,
+       "baseline": 4.33
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해당 구간의 TSR 입력·출력 해상도와 TSR 및 SSAO 품질 설정을 평소 구간과 비교해 GPU 비용 변화를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 패스 비용 점검",
+   "why": "같은 180프레임 구간에서 GPU 조명 패스 시간도 평소보다 늘어 별도로 점검할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 비용이 증가해 조명 렌더링 경로의 부담이 커졌습니다. 전체 조명 수는 평소와 같으므로 조명 수 증가로 단정하지 않고 패스 비용을 점검해야 합니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "LightCount/All",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "GPU/RenderDeferredLighting",
+       "segment": 0.2,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "조명별 영향과 조명 셰이딩 설정을 확인하고, GPU 조명 패스 비용이 높은 장면 요소를 프로파일링하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 8361,
+  "cached": 7075,
+  "output": 1629
+ },
+ "cost": 0.00101385,
+ "seconds": 13.495227813720703,
+ "capture": "capture_c",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 7,
+  "evidence": 7
+ }
+}

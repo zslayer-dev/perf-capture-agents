@@ -1,0 +1,158 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598,
+   "kind": "slow"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 지속 프레임 초과 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 S1의 top_changes를 확인하세요. 게임 스레드에서 Wait·Idle·StartDelay를 제외한 작업 변화부터 살펴보고, 증가한 열을 column_stats와 events로 확인하세요. 렌더 스레드와 GPU도 함께 비교해 실제 작업 증가인지 대기 시간인지 구분하고, 근거가 확인된 영역만 원인 후보로 정리하세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors가 크게 늘었고 LabUnit 틱 수도 평소보다 증가해 액터 틱이 지속 초과의 원인 후보입니다. 렌더 스레드의 증가는 대기 시간이며 GPU 작업 시간은 늘지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/EventWait",
+       "segment": 20.89,
+       "baseline": 0.0
+      },
+      {
+       "column": "GPUTime",
+       "segment": 4.25,
+       "baseline": 4.25
+      }
+     ],
+     "next_check": "LabUnit 액터의 틱 등록 수와 구간 중 어떤 작업이 다수 틱을 발생시켰는지 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10882,
+    "cached": 9070,
+    "output": 970
+   },
+   "start": 3.2691497802734375,
+   "end": 15.676736116409302
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.1392369270324707,
+   "end": 3.268152952194214,
+   "usage": {
+    "input": 683,
+    "cached": 0,
+    "output": 395
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 15.678250312805176,
+   "end": 17.54519557952881,
+   "usage": {
+    "input": 686,
+    "cached": 0,
+    "output": 213
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "LabUnit 액터 틱 증가 원인 확인",
+   "why": "240프레임 구간에서 프레임 시간이 24.04ms이고 TickActors가 21.55ms로 늘어난 원인 후보이므로, 액터 틱 등록 수와 다수 틱을 발생시킨 작업을 확인합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors가 크게 늘었고 LabUnit 틱 수도 평소보다 증가해 액터 틱이 지속 초과의 원인 후보입니다. 렌더 스레드의 증가는 대기 시간이며 GPU 작업 시간은 늘지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/EventWait",
+       "segment": 20.89,
+       "baseline": 0.0
+      },
+      {
+       "column": "GPUTime",
+       "segment": 4.25,
+       "baseline": 4.25
+      }
+     ],
+     "next_check": "LabUnit 액터의 틱 등록 수와 구간 중 어떤 작업이 다수 틱을 발생시켰는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.04
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "usage": {
+  "input": 12251,
+  "cached": 9070,
+  "output": 1578
+ },
+ "cost": 0.0011978,
+ "seconds": 17.54670023918152,
+ "capture": "capture_b",
+ "repeat": 3,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 4,
+  "evidence": 4
+ }
+}

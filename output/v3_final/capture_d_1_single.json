@@ -1,0 +1,107 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1: 액터 틱 수 급증 조사 및 제한",
+   "why": "240프레임 이어진 구간으로, 예산 초과 영향이 누적되어 우선순위가 가장 높습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 액터 틱 시간이 크게 늘었고, 틱 수 지표도 평소보다 급증했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "LabUnit 및 해당 구간에서 틱을 등록한 액터를 추적해 불필요한 반복 틱과 과도한 등록을 줄이세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: WorldTickMisc 190ms 스파이크 원인 추적",
+   "why": "한 프레임에서 예산을 크게 넘겼고, GC 시간만으로 설명되지 않는 더 큰 WorldTickMisc 비용이 관측됐습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 평소보다 크게 증가했지만, 확인한 세부 지표만으로는 그 안의 구체적인 원인을 특정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/EventWait/WorldTickMisc",
+       "segment": 1.49,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 1109의 WorldTickMisc 하위 작업을 프로파일링해 실제 실행 비용을 발생시킨 작업을 분리하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: GC 스파이크 완화",
+   "why": "같은 초과 프레임에서 GC가 평소 없던 비용을 추가했으므로, 확인된 별도 비용으로 조사할 필요가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "GC 이벤트가 기록됐고 게임 스레드의 GC 시간이 증가해 프레임 비용에 기여했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 1109에서 GC를 유발한 할당·수명 관리 경로를 추적하고 수집 빈도와 작업량을 줄이세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 11,
+ "budget": 12,
+ "usage": {
+  "input": 15956,
+  "cached": 14361,
+  "output": 2455
+ },
+ "cost": 0.0015306100000000002,
+ "seconds": 18.871931314468384,
+ "capture": "capture_d",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 8,
+  "evidence": 8
+ }
+}

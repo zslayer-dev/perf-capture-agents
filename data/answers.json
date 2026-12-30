@@ -1,0 +1,59 @@
+{
+  "capture_a.csv": [],
+  "capture_b.csv": [
+    {"frames": [360, 599], "cause": "actor_tick"}
+  ],
+  "capture_c.csv": [
+    {"frames": [840, 1019], "cause": "resolution_post"}
+  ],
+  "capture_d.csv": [
+    {"frames": [360, 599], "cause": "actor_tick"},
+    {"frames": [840, 1019], "cause": "shadows_lights", "over_budget": false},
+    {"frames": [1110, 1110], "cause": "garbage_collection"}
+  ],
+  "capture_e.csv": [
+    {"frames": [500, 739], "cause": "actor_tick"},
+    {"frames": [500, 739], "cause": "resolution_post"}
+  ],
+  "capture_f.csv": [
+    {"frames": [300, 499], "cause": "actor_tick"},
+    {"frames": [800, 999], "cause": "resolution_post"}
+  ],
+  "capture_g.csv": [
+    {"frames": [150, 249], "cause": "actor_tick"},
+    {"frames": [330, 429], "cause": "resolution_post"},
+    {"frames": [520, 520], "cause": "garbage_collection"},
+    {"frames": [620, 620], "cause": "any", "optional": true},
+    {"frames": [620, 719], "cause": "draw_calls"},
+    {"frames": [800, 899], "cause": "actor_tick"},
+    {"frames": [1000, 1099], "cause": "resolution_post"}
+  ],
+  "capture_h.csv": [
+    {"frames": [200, 200], "cause": "garbage_collection"},
+    {"frames": [400, 559], "cause": "actor_tick"},
+    {"frames": [700, 700], "cause": "any", "optional": true},
+    {"frames": [700, 899], "cause": "draw_calls"},
+    {"frames": [980, 1079], "cause": "resolution_post"}
+  ],
+  "capture_i.csv": [
+    {"frames": [300, 300], "cause": "any", "optional": true},
+    {"frames": [300, 449], "cause": "draw_calls", "optional": true},
+    {"frames": [300, 449], "cause": "actor_tick"},
+    {"frames": [700, 849], "cause": "resolution_post"},
+    {"frames": [950, 1049], "cause": "actor_tick"},
+    {"frames": [1120, 1120], "cause": "garbage_collection"}
+  ],
+  "capture_j.csv": [
+    {"frames": [300, 499], "cause": "actor_tick"},
+    {"frames": [400, 400], "cause": "garbage_collection"},
+    {"frames": [700, 849], "cause": "resolution_post"},
+    {"frames": [950, 950], "cause": "any", "optional": true},
+    {"frames": [950, 1099], "cause": "draw_calls"}
+  ],
+  "capture_k.csv": [
+    {"frames": [250, 449], "cause": "resolution_post"},
+    {"frames": [350, 350], "cause": "garbage_collection"},
+    {"frames": [600, 749], "cause": "actor_tick"},
+    {"frames": [900, 1049], "cause": "resolution_post"}
+  ]
+}

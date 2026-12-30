@@ -1,0 +1,260 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 299,
+   "last": 498
+  },
+  {
+   "id": "S2",
+   "first": 802,
+   "last": 1001
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 게임 스레드 프레임 초과 원인 확인 (unknown)",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "게임 스레드 작업을 먼저 프로파일링하세요. FrameTime과 GameThreadTime이 모두 19.46ms이고, GameThreadTime 기준선은 2.33ms입니다. 액터 틱, 애니메이션, 물리, 가비지 컬렉션, 로딩 중 어떤 작업이 증가했는지 확인하되, 현재 요약만으로 원인을 단정하지 마세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 — 렌더링·GPU 프레임 초과 원인 확인 (unknown)",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "GPU와 렌더링 작업을 먼저 확인하세요. FrameTime과 RenderThreadTime은 18.67ms, GPUTime은 17.42ms이며, 각각의 기준선은 5.93ms와 4.26ms입니다. 드로콜, 그림자와 조명, 화면 해상도와 후처리의 기여도를 조사하되, 현재 요약만으로 원인을 단정하지 마세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 기준선보다 크게 늘었고, 액터 틱 작업도 16.96ms로 증가해 프레임 초과의 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.46,
+       "baseline": 2.33
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "액터별 틱 비용과 해당 구간에서 실행된 액터 수를 확인하세요."
+    }
+   ],
+   "not_found": "애니메이션, 물리, 가비지 컬렉션, 로딩 작업의 별도 증가 여부는 확인되지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5343,
+    "cached": 3088,
+    "output": 838
+   },
+   "start": 3.847888708114624,
+   "end": 11.949193000793457
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 화면 해상도·후처리 계열의 GPU 비용이 주요 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 17.42,
+       "baseline": 4.26
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "Temporal Super Resolution의 화면 비율과 입력 해상도를 확인하고 관련 GPU 패스 시간을 비교하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 작업도 추가 원인 후보입니다. 이 값만으로 그림자 작업의 기여까지 확인되지는 않습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "GPU 조명 시간과 함께 활성 조명 수, 그림자 맵 갱신 수 및 그림자 패스 시간을 확인하세요."
+    }
+   ],
+   "not_found": "드로콜 증가를 뒷받침하는 수치가 없습니다. DrawSceneCommand_StartDelay는 대기 시간이라 원인 근거로 사용하지 않았으며, 그림자 작업의 직접 기여도도 확인되지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5998,
+    "cached": 3507,
+    "output": 1515
+   },
+   "start": 3.861456871032715,
+   "end": 15.2168869972229
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.12958312034606934,
+   "end": 3.8468799591064453,
+   "usage": {
+    "input": 724,
+    "cached": 0,
+    "output": 610
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 15.221932649612427,
+   "end": 18.723737716674805,
+   "usage": {
+    "input": 874,
+    "cached": 0,
+    "output": 508
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용 점검",
+   "why": "200프레임 구간에서 액터 틱이 기준선보다 16.86ms 늘어 세 분석 중 증가폭이 가장 큽니다(프레임 시간 19.46ms).",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 기준선보다 크게 늘었고, 액터 틱 작업도 16.96ms로 증가해 프레임 초과의 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.46,
+       "baseline": 2.33
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "액터별 틱 비용과 해당 구간에서 실행된 액터 수를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 19.46
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution 비용 점검",
+   "why": "200프레임 구간에서 관련 GPU 패스가 기준선보다 8.64ms 늘었습니다(프레임 시간 18.67ms).",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 화면 해상도·후처리 계열의 GPU 비용이 주요 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 17.42,
+       "baseline": 4.26
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "Temporal Super Resolution의 화면 비율과 입력 해상도를 확인하고 관련 GPU 패스 시간을 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 비용 점검",
+   "why": "200프레임 구간에서 GPU/Lights가 기준선보다 1.32ms 늘어 다른 분석보다 증가폭이 작습니다(프레임 시간 18.67ms). 조명 작업은 원인 후보입니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 작업도 추가 원인 후보입니다. 이 값만으로 그림자 작업의 기여까지 확인되지는 않습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "GPU 조명 시간과 함께 활성 조명 수, 그림자 맵 갱신 수 및 그림자 패스 시간을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "usage": {
+  "input": 12939,
+  "cached": 6595,
+  "output": 3471
+ },
+ "cost": 0.0024358500000000003,
+ "seconds": 18.723737716674805,
+ "capture": "capture_f",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1: Temporal Super Resolution 비용 최적화",
+   "why": "S1은 180프레임 동안 예산을 넘겼고, GPU 단계 중 Temporal Super Resolution 증가 폭이 가장 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 GPU 병목의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "내부 렌더 해상도와 TSR 품질 설정을 단계적으로 낮춰 GPUTime과 TSR 시간이 함께 감소하는지 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1: 조명 패스 비용 점검",
+   "why": "같은 180프레임 구간에서 GPU 조명 패스 시간도 증가해 별도 최적화 여지가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가했습니다. 다만 조명 개수와 그림자 관련 지표는 늘지 않아, 조명 패스의 실제 비용을 추가로 확인해야 합니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/Lights",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      }
+     ],
+     "next_check": "GPU 조명 패스의 비용이 늘어난 원인을 GPU 캡처로 확인하고, 조명별 셰이딩·그림자 설정을 점검하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 5,
+ "budget": 5,
+ "usage": {
+  "input": 8490,
+  "cached": 5651,
+  "output": 1505
+ },
+ "cost": 0.00109291,
+ "seconds": 13.324234247207642,
+ "capture": "capture_c",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

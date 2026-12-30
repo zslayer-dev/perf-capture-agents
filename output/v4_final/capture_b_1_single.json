@@ -1,0 +1,50 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1 액터 틱 비용 최적화",
+   "why": "S1은 240프레임 동안 이어진 초과 구간이며, 게임 스레드의 액터 틱 비용이 평소보다 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱이 21.55ms로 평소 0.09ms보다 크게 늘었고, 게임 스레드 임계 경로도 24.05ms입니다. 렌더 스레드 대기는 원인이 아니라 게임 스레드 작업을 기다린 결과로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "GameThreadTime_CriticalPath",
+       "segment": 24.05,
+       "baseline": 2.29
+      }
+     ],
+     "next_check": "액터별 틱 시간을 추적해 비용이 큰 액터와 틱 로직을 찾아 최적화하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 3,
+ "budget": 6,
+ "usage": {
+  "input": 5241,
+  "cached": 3159,
+  "output": 593
+ },
+ "cost": 0.0005362899999999999,
+ "seconds": 7.209123373031616,
+ "capture": "capture_b",
+ "repeat": 1,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 2,
+  "evidence": 2
+ }
+}

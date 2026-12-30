@@ -1,0 +1,55 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "LabUnit 액터 틱 폭증 최적화",
+   "why": "S1은 240프레임 동안 지속됐고, 프레임 시간 증가가 게임 스레드의 액터 틱과 함께 나타나므로 이 구간의 우선 원인으로 처리합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors 시간이 21.55ms로 평소 0.09ms보다 크게 늘었고, LabUnit 틱 수가 0에서 3000으로 증가했습니다. 이는 액터 틱 작업량이 늘어난 원인이라는 근거입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록·생성 경로를 확인해 중복 틱이나 과도한 인스턴스 증가를 막고, 같은 구간에서 틱 수와 GameThreadTime이 감소하는지 재측정합니다."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 8087,
+  "cached": 6827,
+  "output": 947
+ },
+ "cost": 0.0006677699999999999,
+ "seconds": 10.666800022125244,
+ "capture": "capture_b",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

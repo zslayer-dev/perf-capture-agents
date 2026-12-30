@@ -1,0 +1,243 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "H1 멈춤: GC와 WorldTickMisc 급증 분리 조사",
+   "why": "256.44ms 순간 멈춤으로 가장 길고, GC와 별도로 큰 WorldTickMisc 비용도 관측됐습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "GarbageCollection이 67.35ms로 평소 0.0ms보다 늘었고, 구간에서 GC 이벤트도 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC가 실행된 이유와 직전의 객체 할당·해제 패턴을 확인하고, GC 발생 시점을 조정할 수 있는지 점검하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 168.86ms로 평소 0.09ms보다 크게 늘었습니다. TickActors와 Ticks/Total은 평소 수준이어서 액터 틱으로 단정할 근거가 부족합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 168.86,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.11,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 28.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "프레임 199의 WorldTickMisc 하위 작업을 더 세부 프로파일링해 GC 이외의 실행 시간을 식별하세요."
+    }
+   ]
+  },
+  {
+   "title": "H2 멈춤: 에셋 스트리밍·드로콜 증가와 잔여 작업 추적",
+   "why": "126.26ms 순간 멈춤이며, 에셋 스트리밍과 메시 드로콜 준비 비용이 함께 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "H2",
+     "cause": "loading",
+     "explanation": "RenderAssetStreaming이 37.27ms로 평소 0.04ms보다 늘어 에셋 스트리밍 작업이 발생한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/RenderAssetStreaming",
+       "segment": 37.27,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "프레임 699에 스트리밍된 에셋과 요청 발생 경로를 확인하고 사전 로드나 스트리밍 시점 분산을 검토하세요."
+    },
+    {
+     "segment_id": "H2",
+     "cause": "draw_calls",
+     "explanation": "메시 드로콜 캐시 작업이 32.91ms 발생했고, 드로콜 수도 평소보다 크게 늘었습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/AllWorkers/FPrimitiveSceneInfo_CacheMeshDrawCommands",
+       "segment": 32.91,
+       "baseline": 0.0
+      },
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      }
+     ],
+     "next_check": "프레임 699의 씬에 추가된 프리미티브와 메시를 찾아 인스턴싱·컬링·드로콜 병합을 검토하세요."
+    },
+    {
+     "segment_id": "H2",
+     "cause": "unknown",
+     "explanation": "EndOfFrameUpdates가 83.92ms로 평소 0.02ms보다 크게 늘었지만, 제공된 지표만으로 구체적인 원인을 특정하기 어렵습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/EndOfFrameUpdates",
+       "segment": 83.92,
+       "baseline": 0.02
+      }
+     ],
+     "next_check": "EndOfFrameUpdates 내부의 하위 이벤트를 캡처해 스트리밍 및 드로콜 준비 작업과 별개인 비용인지 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 성능 저하: 씬 드로콜·가시성 작업 줄이기",
+   "why": "201프레임 동안 이어졌고, 예산 초과 누적 시간이 다른 느린 구간보다 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "draw_calls",
+     "explanation": "드로콜과 베이스패스·가시성 관련 호출 수가 평소보다 크게 늘어 렌더 스레드 부하를 높인 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      },
+      {
+       "column": "DrawCall/BeginOcclusionTests",
+       "segment": 8259.0,
+       "baseline": 855.0
+      },
+      {
+       "column": "DrawCall/Basepass",
+       "segment": 7405.0,
+       "baseline": 1.0
+      }
+     ],
+     "next_check": "S2 구간에서 드로콜과 프리미티브가 급증한 씬 요소를 찾아 컬링, 인스턴싱, 메시 병합을 적용하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 성능 저하: LabUnit 액터 틱 비용 줄이기",
+   "why": "160프레임 동안 예산을 넘었고, 구간 길이를 고려한 초과 시간이 S3보다 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "TickActors가 20.12ms로 평소 0.09ms보다 늘었고, LabUnit 틱 수도 0에서 2800으로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2800.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2828.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록·생성 경로를 확인하고 불필요한 틱을 비활성화하거나 빈도를 낮추세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 성능 저하: TSR 및 조명·SSAO GPU 비용 최적화",
+   "why": "100프레임 동안 이어졌으며 GPU 시간이 특히 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution이 12.45ms로 평소 2.09ms보다 크게 늘어 후처리 비용의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 화면 비율과 품질 설정을 낮춰 비교하고, 해상도 변경에 따른 GPU 시간을 측정하세요."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명과 SSAO 비용이 각각 평소보다 증가했습니다. 확인된 그림자 전용 지표는 증가하지 않아 조명·SSAO에 한정해 조사하는 것이 적절합니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.3,
+       "baseline": 0.14
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.06,
+       "baseline": 0.07
+      }
+     ],
+     "next_check": "조명 및 SSAO 품질 설정을 각각 낮춰 GPU 시간을 비교하고, 장면별 비용 차이를 확인하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 28,
+ "budget": 30,
+ "usage": {
+  "input": 29463,
+  "cached": 20715,
+  "output": 5019
+ },
+ "cost": 0.00359145,
+ "seconds": 32.25332951545715,
+ "capture": "capture_h",
+ "repeat": 1,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S3",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 22,
+  "evidence": 22
+ }
+}

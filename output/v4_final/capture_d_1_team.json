@@ -1,0 +1,350 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598,
+   "kind": "slow"
+  },
+  {
+   "id": "H1",
+   "first": 1109,
+   "last": 1109,
+   "kind": "hitch"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 지속 초과 구간: 게임 스레드 변화 조사",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "top_changes부터 확인하고, 게임 스레드 영역을 우선 조사하세요. 예산 초과가 이어진 프레임에서 게임 스레드 비용을 높인 변화와 관련 이벤트를 확인하고, 렌더 스레드·RHI·GPU가 주된 병목인지도 비교하세요. 원인은 이벤트와 열 근거가 뒷받침될 때만 보고하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "H1 단일 히치: 게임 스레드 변화 조사",
+   "segment_ids": [
+    "H1"
+   ],
+   "instruction": "top_changes부터 확인하고, 해당 프레임의 게임 스레드 영역을 우선 조사하세요. 히치 프레임에서 큰 비용 변화와 관련 이벤트를 확인하고, 렌더 스레드·RHI·GPU의 변화와 구분하세요. 원인은 이벤트와 열 근거가 뒷받침될 때만 보고하세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 24.09ms로 늘었고, 그중 TickActors가 21.62ms로 크게 증가했습니다. Ticks/LabUnit이 3000회로 증가한 점도 액터 틱 부담을 뒷받침하며, 렌더 스레드와 GPU 시간은 평소보다 낮아 주된 병목으로 보이지 않습니다. 기록된 이벤트는 없습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.09,
+       "baseline": 2.3
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 3.06,
+       "baseline": 5.96
+      },
+      {
+       "column": "GPUTime",
+       "segment": 4.25,
+       "baseline": 4.48
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록 및 실행 경로를 추적해 초과 틱의 발생 원인과 실제 작업량을 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 5,
+   "usage": {
+    "input": 7677,
+    "cached": 6247,
+    "output": 1135
+   },
+   "start": 7.696228981018066,
+   "end": 18.73975706100464
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드 GarbageCollection이 65.43ms로 증가했고, 해당 프레임에 GC 이벤트도 기록되어 가비지 컬렉션이 히치에 기여한 것으로 보입니다. RenderThread의 큰 변화는 EventWait/Idle 대기이므로 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트의 상세 타이밍과 비용이 큰 하위 단계를 추적해 컬렉션 작업을 확인하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "게임 스레드 AsyncLoading 비용이 평소 0.01ms에서 3.55ms로 증가해 로딩 작업이 일부 기여했을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.55,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "해당 프레임의 로딩 요청 및 비동기 로딩 작업 상세를 확인하세요."
+    },
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 190.49ms로 크게 증가했지만 액터 틱 비용은 0.1ms로 평소와 거의 같고, 제공된 이벤트만으로 이 큰 비용의 세부 원인을 특정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.1,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc의 세부 타이밍 또는 CPU 프로파일 트레이스를 확인해 내부에서 시간을 소비한 작업을 식별하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10638,
+    "cached": 8759,
+    "output": 1523
+   },
+   "start": 7.795147180557251,
+   "end": 21.90858268737793
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 1.4282724857330322,
+   "end": 7.6952290534973145,
+   "usage": {
+    "input": 838,
+    "cached": 0,
+    "output": 673
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 21.909581661224365,
+   "end": 24.910120964050293,
+   "usage": {
+    "input": 1325,
+    "cached": 0,
+    "output": 424
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "WorldTickMisc 내부 작업 원인 추적",
+   "why": "H1 순간 멈춤에서 WorldTickMisc 비용이 가장 크게 나타났고 세부 원인이 특정되지 않아 내부 타이밍 확인이 우선입니다.",
+   "findings": [
+    {
+     "id": "F4",
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 190.49ms로 크게 증가했지만 액터 틱 비용은 0.1ms로 평소와 거의 같고, 제공된 이벤트만으로 이 큰 비용의 세부 원인을 특정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.1,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc의 세부 타이밍 또는 CPU 프로파일 트레이스를 확인해 내부에서 시간을 소비한 작업을 식별하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "GarbageCollection 비용 및 하위 단계 확인",
+   "why": "H1 순간 멈춤에서 GC 비용과 이벤트가 확인되어 상세 타이밍과 비용이 큰 하위 단계를 추적합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드 GarbageCollection이 65.43ms로 증가했고, 해당 프레임에 GC 이벤트도 기록되어 가비지 컬렉션이 히치에 기여한 것으로 보입니다. RenderThread의 큰 변화는 EventWait/Idle 대기이므로 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트의 상세 타이밍과 비용이 큰 하위 단계를 추적해 컬렉션 작업을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "H1 프레임의 비동기 로딩 작업 확인",
+   "why": "H1 순간 멈춤에서 AsyncLoading이 증가해 해당 프레임의 로딩 요청과 작업 상세를 확인합니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "게임 스레드 AsyncLoading 비용이 평소 0.01ms에서 3.55ms로 증가해 로딩 작업이 일부 기여했을 가능성이 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.55,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "해당 프레임의 로딩 요청 및 비동기 로딩 작업 상세를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "LabUnit 액터 틱 실행 경로 점검",
+   "why": "느린 구간에서 TickActors와 LabUnit 틱 수가 증가해 초과 틱의 발생 원인과 실제 작업량을 확인합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 24.09ms로 늘었고, 그중 TickActors가 21.62ms로 크게 증가했습니다. Ticks/LabUnit이 3000회로 증가한 점도 액터 틱 부담을 뒷받침하며, 렌더 스레드와 GPU 시간은 평소보다 낮아 주된 병목으로 보이지 않습니다. 기록된 이벤트는 없습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.09,
+       "baseline": 2.3
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 3.06,
+       "baseline": 5.96
+      },
+      {
+       "column": "GPUTime",
+       "segment": 4.25,
+       "baseline": 4.48
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록 및 실행 경로를 추적해 초과 틱의 발생 원인과 실제 작업량을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.08
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 11,
+ "usage": {
+  "input": 20478,
+  "cached": 15006,
+  "output": 3755
+ },
+ "cost": 0.00257476,
+ "seconds": 24.910120964050293,
+ "capture": "capture_d",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "H1",
+    "loading"
+   ]
+  ],
+  "evidence_ok": 11,
+  "evidence": 11
+ }
+}

@@ -1,0 +1,102 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "LabUnit 액터 틱 부하 최적화",
+   "why": "S1은 프레임당 초과 폭은 상대적으로 작지만 240프레임 연속 발생해 누적 영향이 가장 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors가 21.62ms로 평소 0.09ms보다 크게 늘었고, LabUnit 틱도 3000개 기록되어 액터 틱이 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Basic/TicksQueued",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 대상과 틱 빈도를 확인하고, 불필요한 틱을 비활성화하거나 빈도를 낮춘 뒤 같은 구간을 재측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 가비지 컬렉션 정지 시간 줄이기",
+   "why": "S2는 한 프레임뿐이지만 초과 폭이 매우 크며, 가비지 컬렉션이 해당 프레임에 발생한 것이 확인됩니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "해당 프레임에 GC가 1회 발생했고, 게임 스레드의 GarbageCollection 시간이 65.43ms로 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC를 유발한 객체 수명과 참조 해제 패턴을 확인하고, 전체 GC 발생 시점과 작업량을 추적하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 WorldTickMisc 장시간 구간 세분화",
+   "why": "S2의 단일 프레임에서 큰 게임 스레드 비용이 확인되지만, 현재 계측만으로 구체적인 원인을 특정할 수 없습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 190.49ms로 평소 0.09ms보다 크게 늘었으며, 이 구간의 실제 하위 작업은 현재 근거만으로 판별할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc 내부 작업에 세부 계측을 추가해 해당 프레임에서 시간을 소비한 하위 작업을 확인하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "budget": 12,
+ "usage": {
+  "input": 8005,
+  "cached": 5589,
+  "output": 2379
+ },
+ "cost": 0.00148699,
+ "seconds": 14.908421277999878,
+ "capture": "capture_d",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 7,
+  "evidence": 7
+ }
+}

@@ -1,0 +1,98 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "H1의 WorldTickMisc 지연 원인 추적",
+   "why": "순간 멈춤 H1에서 190ms 이상이 WorldTickMisc에 잡혀 있어, 가장 큰 미확인 시간을 먼저 분해해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc 시간이 평소보다 크게 늘었지만 이 항목만으로는 구체적인 원인을 판단할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "H1 프레임의 WorldTickMisc 내부 작업을 세부 프로파일링해 GC 시간과 별개로 어떤 작업이 시간을 쓰는지 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "H1 가비지 컬렉션 멈춤 완화",
+   "why": "H1에서 가비지 컬렉션 시간이 크게 늘고 GC 이벤트도 기록되어 순간 멈춤의 별도 원인으로 확인됩니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션에 65.43ms가 기록됐고 해당 프레임에 GC 이벤트가 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 전후의 할당량과 수집 대상 객체를 확인하고, 수집이 발생하는 조건과 빈도를 조정하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 액터 틱 작업량 줄이기",
+   "why": "H 구간 작업을 먼저 처리한 뒤, 240프레임 이어진 S1의 주요 원인인 액터 틱 급증을 줄여야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 늘어난 구간에서 액터 틱 시간이 크게 증가했고 틱 작업량도 평소보다 많습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "S1에서 틱을 수행한 액터를 찾아 불필요한 틱을 끄고, 틱 빈도나 작업을 분산하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 8,
+ "budget": 12,
+ "usage": {
+  "input": 8004,
+  "cached": 5936,
+  "output": 2779
+ },
+ "cost": 0.00165566,
+ "seconds": 17.335676193237305,
+ "capture": "capture_d",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

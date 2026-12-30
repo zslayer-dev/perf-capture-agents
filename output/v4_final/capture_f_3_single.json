@@ -1,0 +1,118 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1: LabUnit 액터 틱 증가 원인 추적 및 틱 비용 줄이기",
+   "why": "200프레임 동안 프레임 시간이 19.46ms로 예산을 넘었고, 게임 스레드의 TickActors가 대부분의 증가를 차지합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "TickActors 시간이 0.1ms에서 16.96ms로 늘었고, 틱 수도 28에서 2328로 증가했습니다. LabUnit 틱이 새로 기록되어 액터 틱이 병목인 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2328.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2300.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "FrameTime",
+       "segment": 19.46,
+       "baseline": 5.93
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록·호출 경로를 확인하고, 구간 중 틱이 급증하는 이유와 틱별 비용을 프로파일링하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: Temporal Super Resolution 비용 낮추기",
+   "why": "S2에서 200프레임 동안 프레임 시간이 18.67ms로 예산을 넘었으며, 확인된 GPU 비용 증가 중 Temporal Super Resolution의 증가 폭이 가장 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU Temporal Super Resolution 시간이 2.09ms에서 10.73ms로 증가해 화면 해상도·후처리 경로의 비용이 커진 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 17.42,
+       "baseline": 4.26
+      },
+      {
+       "column": "FrameTime",
+       "segment": 18.67,
+       "baseline": 5.93
+      }
+     ],
+     "next_check": "S2에서 TSR 설정과 입력·출력 해상도를 비교하고, TSR을 낮추거나 비활성화한 캡처로 GPU 시간 변화를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: 조명 및 SSAO GPU 비용 점검",
+   "why": "S2에서 조명과 SSAO GPU 비용도 평소보다 늘어 별도의 최적화 후보입니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights와 SSAO 시간이 모두 상승해 조명·그림자 관련 렌더링과 SSAO 비용이 증가한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "S2에서 활성 조명과 그림자 설정, SSAO 품질을 하나씩 낮춰 캡처하고 각각의 GPU 시간 변화를 비교하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 10,
+ "budget": 12,
+ "usage": {
+  "input": 14595,
+  "cached": 12103,
+  "output": 2111
+ },
+ "cost": 0.00142573,
+ "seconds": 16.990885734558105,
+ "capture": "capture_f",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 9,
+  "evidence": 9
+ }
+}

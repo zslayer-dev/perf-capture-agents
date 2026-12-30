@@ -1,0 +1,110 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "LabUnit 액터 틱 수 줄이기",
+   "why": "243프레임 동안 예산을 넘겼고, 액터 틱 비용이 평소보다 크게 늘어 가장 먼저 조사할 만합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱 비용이 21.7ms로 평소 0.09ms보다 크게 높고, 총 틱 수도 3028로 평소 28보다 늘었습니다. LabUnit 틱이 3000회 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록과 호출 빈도를 점검하고, 비활성 액터의 틱을 끄거나 필요한 경우에만 실행하도록 바꾸세요."
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution 비용 점검",
+   "why": "같은 243프레임 구간에서 GPU 후처리 비용이 크게 늘어 예산 초과에 기여하므로 다음으로 확인해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution이 14.33ms로 평소 2.09ms보다 높습니다. 렌더 스레드의 Visibility 대기는 기다린 시간으로, 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "해당 구간의 출력 해상도와 TSR 설정을 비교하고, 낮은 해상도나 다른 업스케일 설정에서 비용이 줄어드는지 측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "조명 및 SSAO 비용 줄이기",
+   "why": "GPU 조명과 SSAO 비용도 평소보다 늘었으므로, 주요 비용을 점검한 뒤 별도로 최적화할 후보입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 비용이 2.06ms로 평소 0.2ms보다 높아졌습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "이 구간에서 활성화된 조명과 그림자 설정을 확인하고, 불필요한 동적 조명이나 그림자를 줄여 비교하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "SSAO 비용이 1.46ms로 평소 0.14ms보다 높아졌습니다.",
+     "evidence": [
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "SSAO 품질이나 해상도 설정을 낮춰 비용과 화면 품질 변화를 측정하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 4,
+ "budget": 6,
+ "usage": {
+  "input": 6172,
+  "cached": 4607,
+  "output": 1691
+ },
+ "cost": 0.00104807,
+ "seconds": 12.218133687973022,
+ "capture": "capture_e",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

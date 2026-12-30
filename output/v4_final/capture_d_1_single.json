@@ -1,0 +1,117 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "H1의 WorldTickMisc 190ms 원인 추적",
+   "why": "가장 긴 순간 멈춤인 H1에서 WorldTickMisc가 크게 늘었지만, 이 지표만으로 구체적인 원인을 분류할 수 없습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 평소보다 크게 증가해 멈춤에 기여했지만, 하위 작업을 가리키는 근거가 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "H1 프레임의 트레이스에서 WorldTickMisc 내부의 세부 이벤트와 호출 스택을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "H1 가비지 컬렉션 멈춤 줄이기",
+   "why": "H1에서 가비지 컬렉션 시간이 늘었고 GC 이벤트도 기록되어 순간 멈춤의 원인으로 볼 근거가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션 시간이 65.43ms였고, 해당 구간에 GC가 1회 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전의 할당량과 수집 대상 객체를 추적해 수집 빈도나 한 번에 처리하는 양을 줄이세요."
+    }
+   ]
+  },
+  {
+   "title": "H1 비동기 로딩 시간 확인",
+   "why": "H1에서 비동기 로딩 시간이 평소보다 늘어 순간 멈춤에 일부 기여했을 가능성이 있습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "AsyncLoading 시간이 평소보다 증가했지만, 멈춤의 주된 원인인지는 추가 확인이 필요합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.55,
+       "baseline": 0.01
+      }
+     ],
+     "next_check": "H1 프레임에 진행된 비동기 로딩 작업과 게임 스레드가 그 작업을 기다렸는지 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 액터 틱 부하 줄이기",
+   "why": "H1 작업 다음으로 S1은 240프레임 동안 예산 초과가 이어졌고, 액터 틱 시간이 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱 시간이 증가했고, 틱 처리량 지표도 평소보다 높아 지속적인 게임 스레드 부하를 뒷받침합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "S1 동안 실행된 액터별 틱 시간과 틱 횟수를 확인해 불필요한 틱을 줄이거나 빈도를 낮추세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 9,
+ "budget": 11,
+ "usage": {
+  "input": 10800,
+  "cached": 6924,
+  "output": 2432
+ },
+ "cost": 0.00167284,
+ "seconds": 16.982078075408936,
+ "capture": "capture_d",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "H1",
+    "loading"
+   ]
+  ],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

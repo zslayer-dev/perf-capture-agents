@@ -1,0 +1,112 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1의 LabUnit 액터 틱 급증 최적화",
+   "why": "240프레임 동안 프레임 시간이 예산을 넘었고, 게임 스레드의 액터 틱과 LabUnit 틱 수가 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 액터 틱에 집중되어 있고, LabUnit 틱이 평소보다 크게 늘었습니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 24.08,
+       "baseline": 5.96
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 등록·호출 경로를 확인해 불필요한 틱을 비활성화하거나 빈도를 낮추세요."
+    }
+   ]
+  },
+  {
+   "title": "S2의 WorldTickMisc 급증 원인 추적",
+   "why": "S2는 한 프레임이지만 게임 스레드의 WorldTickMisc가 190.49ms로 크게 늘어 프레임 지연의 큰 부분을 차지합니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc 시간이 크게 증가했지만, 제공된 지표만으로 구체적인 원인을 분류할 근거는 부족합니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 275.85,
+       "baseline": 5.96
+      },
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "S2 프레임의 상세 트레이스에서 WorldTickMisc 내부 호출과 동기 대기·월드 업데이트 경로를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2의 가비지 컬렉션 비용 완화",
+   "why": "S2에서 가비지 컬렉션이 발생했고, 관련 게임 스레드 비용이 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션 카운트가 증가했고, 컬렉션 및 전체 컬렉션 시간이 기록되어 해당 프레임의 지연에 기여했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전의 객체 할당과 참조 해제 패턴을 추적하고, 컬렉션이 프레임 중 발생하지 않도록 관리하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 11,
+ "budget": 11,
+ "usage": {
+  "input": 12366,
+  "cached": 7871,
+  "output": 3080
+ },
+ "cost": 0.00206821,
+ "seconds": 20.208817720413208,
+ "capture": "capture_d",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 9,
+  "evidence": 9
+ }
+}

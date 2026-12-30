@@ -1,0 +1,93 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1 액터 틱 비용 줄이기",
+   "why": "243프레임 이어진 구간에서 액터 틱 비용이 평소보다 가장 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱이 21.7ms로 평소 0.09ms보다 크게 늘어 구간의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "해당 구간의 액터별 틱 시간을 프로파일링해 비용이 큰 액터와 불필요한 매 프레임 작업을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 Temporal Super Resolution 비용 확인",
+   "why": "같은 243프레임 구간에서 GPU의 Temporal Super Resolution 비용이 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 14.33ms로 평소 2.09ms보다 높아 해상도 처리 비용 증가가 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "해당 구간의 내부 해상도와 Temporal Super Resolution 설정을 확인하고, 설정을 낮춘 비교 캡처를 진행하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 조명·SSAO GPU 비용 확인",
+   "why": "같은 구간에서 GPU 조명과 SSAO 비용도 평소보다 증가했지만, 앞선 두 원인보다 증가는 작습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO 비용이 각각 평소보다 늘어 조명·화면 공간 음영 처리가 추가 부담을 주는 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해당 구간에서 활성 조명과 SSAO 설정을 확인하고, 하나씩 비활성화해 GPU 시간 변화를 비교하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 9015,
+  "cached": 7071,
+  "output": 1806
+ },
+ "cost": 0.0011681100000000002,
+ "seconds": 13.809296131134033,
+ "capture": "capture_e",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 4,
+  "evidence": 4
+ }
+}

@@ -1,0 +1,181 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "H1: GC 멈춤 줄이기",
+   "why": "가장 긴 순간 멈춤이며, GC 이벤트와 GC 작업 시간이 함께 기록됐습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "GC 작업이 66.93ms로 기록됐고 GC 횟수도 평소 0회에서 1회로 늘었습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 66.93,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전 할당량과 수집 대상 객체를 추적해 수집 빈도와 한 번의 수집 비용을 줄이세요."
+    }
+   ]
+  },
+  {
+   "title": "H1: WorldTickMisc 지연 원인 확인",
+   "why": "GC 외에도 게임 스레드의 WorldTickMisc가 크게 늘어 순간 멈춤의 상당 부분을 설명하지만, 세부 원인은 이 기록만으로 특정할 수 없습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 평소 0.09ms에서 178.88ms로 늘었으나 세부 작업을 보여주는 근거는 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 178.88,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "프레임 349에서 WorldTickMisc 하위 작업을 프로파일링해 장시간 실행된 작업을 찾으세요."
+    }
+   ]
+  },
+  {
+   "title": "S1·S3: TSR 및 화면 효과 GPU 비용 낮추기",
+   "why": "두 구간을 합치면 예산 초과가 약 1,490.5ms에 걸쳐 350프레임 지속됐고, TSR 비용이 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 시간이 크게 늘어 GPU 병목에 기여합니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.75,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "S1에서 TSR의 입력 해상도와 화면 후처리 설정별 GPU 시간을 비교하세요."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "resolution_post",
+     "explanation": "S3에서도 TSR 시간이 크게 늘어 S1과 같은 해상도·후처리 계열의 병목이 반복됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.96,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "S3에서 TSR의 입력 해상도와 화면 후처리 설정별 GPU 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1·S3: 조명 렌더링 비용 확인",
+   "why": "S1·S3에서 GPU 조명 시간이 모두 평소보다 늘어, 화면 효과와 별도로 조명 비용도 점검할 근거가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 1.86ms로 평소보다 증가했습니다. 조명 드로콜 수 증가는 확인되지 않아 조명 처리 비용을 추가로 살펴볼 필요가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.86,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/Lights",
+       "segment": 24.0,
+       "baseline": 24.0
+      }
+     ],
+     "next_check": "S1에서 조명별 GPU 비용과 조명 복잡도 설정을 비교해 비용이 늘어난 경로를 찾으세요."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 1.59ms로 평소보다 증가했습니다. 조명 드로콜 수 증가는 확인되지 않아 조명 처리 비용을 추가로 살펴볼 필요가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.59,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/Lights",
+       "segment": 24.0,
+       "baseline": 24.0
+      }
+     ],
+     "next_check": "S3에서 조명별 GPU 비용과 조명 복잡도 설정을 비교해 비용이 늘어난 경로를 찾으세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: LabUnit 액터 틱 급증 조사",
+   "why": "S2는 150프레임 동안 예산을 초과했고, 액터 틱 시간과 틱 수가 크게 증가했습니다. S1·S3 다음으로 초과 시간이 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "TickActors가 18.15ms로 늘었고 전체 틱 수가 28회에서 2,528회로 증가했습니다. LabUnit 틱이 2,500회 기록됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 18.15,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2528.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2500.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "S2에서 LabUnit 틱이 반복되는 원인과 호출 주기를 확인하고 불필요한 틱을 줄이세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 18,
+ "budget": 24,
+ "usage": {
+  "input": 16345,
+  "cached": 9971,
+  "output": 3575
+ },
+ "cost": 0.00252461,
+ "seconds": 22.365590572357178,
+ "capture": "capture_k",
+ "repeat": 1,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 2,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ],
+   [
+    "S3",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 12,
+  "evidence": 12
+ }
+}

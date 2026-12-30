@@ -1,0 +1,54 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "액터 틱 비용과 과도한 틱 수 조사",
+   "why": "240프레임 동안 지속된 구간에서 프레임 시간이 24.04ms로 16.7ms 예산을 넘었고, 게임 스레드 액터 틱 비용이 평소보다 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThread의 TickActors가 21.55ms로 평소 0.09ms보다 크게 늘었고 총 틱 수도 3028로 평소 28보다 많아 액터 틱이 주된 원인으로 보입니다. RenderThread의 대기 시간 증가는 원인으로 간주하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 24.04,
+       "baseline": 5.86
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "틱 수가 급증한 액터와 틱 호출 경로를 찾아 불필요한 틱을 비활성화하거나 호출 빈도를 낮추고, 같은 구간을 다시 캡처해 확인하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 4,
+ "budget": 4,
+ "usage": {
+  "input": 7975,
+  "cached": 5447,
+  "output": 878
+ },
+ "cost": 0.0007462699999999999,
+ "seconds": 9.39468789100647,
+ "capture": "capture_b",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

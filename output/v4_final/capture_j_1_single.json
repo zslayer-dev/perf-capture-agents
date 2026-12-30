@@ -1,0 +1,259 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "H1: WorldTickMisc 정체 구간 추적",
+   "why": "H1은 339.77ms 멈춤이며, 큰 비중을 차지하는 WorldTickMisc를 다른 원인으로 특정할 근거가 없어 우선 추적해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 평소 0.11ms에서 228.88ms로 늘었지만, 기록만으로 액터 틱 등 구체 원인으로 분류할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 228.88,
+       "baseline": 0.11
+      }
+     ],
+     "next_check": "WorldTickMisc 내부 프로파일링과 프레임 399의 게임 스레드 호출 스택을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "H1: GC 멈춤 완화",
+   "why": "H1에서 GC 실행이 기록됐고 GarbageCollection 비용도 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "garbage_collection",
+     "explanation": "프레임 399에 GC 이벤트가 있고, GarbageCollection은 평소 0.0ms에서 67.07ms로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.07,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 399의 GC 상세 로그에서 수집 대상과 수집을 유발한 할당량을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "H1·H2: hitch 중 로딩 작업 줄이기",
+   "why": "두 순간 멈춤 모두 로딩 관련 열이 증가했으므로, 순간 로딩을 줄이는 작업으로 함께 조사할 수 있습니다.",
+   "findings": [
+    {
+     "segment_id": "H1",
+     "cause": "loading",
+     "explanation": "AsyncLoading이 평소 0.02ms에서 3.64ms로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 3.64,
+       "baseline": 0.02
+      }
+     ],
+     "next_check": "프레임 399에 동기적으로 처리된 비동기 로딩 작업과 대기 여부를 확인하세요."
+    },
+    {
+     "segment_id": "H2",
+     "cause": "loading",
+     "explanation": "RenderAssetStreaming이 평소 0.04ms에서 37.53ms로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/RenderAssetStreaming",
+       "segment": 37.53,
+       "baseline": 0.04
+      }
+     ],
+     "next_check": "프레임 949에 스트리밍된 에셋과 해당 작업이 게임 스레드에서 수행된 경로를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "H2: EndOfFrameUpdates 원인 추적",
+   "why": "H2는 132.85ms 멈춤이며, EndOfFrameUpdates의 큰 증가를 로딩이나 드로콜만으로 설명하기 어렵습니다.",
+   "findings": [
+    {
+     "segment_id": "H2",
+     "cause": "unknown",
+     "explanation": "EndOfFrameUpdates가 평소 0.02ms에서 89.54ms로 증가했지만, 이 열만으로 구체 원인을 확정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/EndOfFrameUpdates",
+       "segment": 89.54,
+       "baseline": 0.02
+      }
+     ],
+     "next_check": "프레임 949의 EndOfFrameUpdates 하위 작업과 게임 스레드 호출 스택을 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "H2: 씬 드로콜 급증 조사",
+   "why": "H2에서 드로콜과 씬 인스턴스 수가 급증해 렌더링 작업량을 낮출 필요가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "H2",
+     "cause": "draw_calls",
+     "explanation": "드로콜이 평소 907에서 15715로, 그려진 프리미티브가 102582에서 902214로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      },
+      {
+       "column": "GPUSceneInstanceCount",
+       "segment": 8405.0,
+       "baseline": 905.0
+      }
+     ],
+     "next_check": "프레임 949에서 인스턴스와 드로콜을 급증시킨 씬, 액터, 메시를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1: 액터 틱 수와 비용 줄이기",
+   "why": "순간 멈춤 작업 다음으로, S1은 200프레임 동안 예산을 초과했고 게임 스레드 액터 틱 비용이 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "TickActors가 평소 0.1ms에서 19.76ms로 늘었고, 전체 틱 수도 28에서 2728로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 19.76,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2728.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2700.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "S1 구간에서 틱 수가 급증한 액터와 불필요하게 매 프레임 실행되는 틱을 찾아 줄이세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: 해상도·후처리 비용 최적화",
+   "why": "S2는 150프레임 동안 이어졌고 GPU 시간이 크게 증가했으며 Temporal Super Resolution 비용 증가가 두드러집니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU 시간이 평소 4.27ms에서 19.78ms로 늘었고 Temporal Super Resolution은 2.09ms에서 11.86ms로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 19.78,
+       "baseline": 4.27
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 11.86,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "S2 구간의 렌더 해상도와 Temporal Super Resolution 설정을 낮춰 GPU 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2: 조명 렌더링 비용 확인",
+   "why": "S2에서 GPU 조명 비용도 평소보다 증가했으므로 후처리와 별도로 조명 설정을 점검해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights가 평소 0.21ms에서 1.72ms로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.72,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "S2 구간에서 활성 조명과 그림자 설정을 줄여 GPU/Lights 변화를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S3: 드로콜과 씬 복잡도 줄이기",
+   "why": "S3는 151프레임 동안 예산을 초과했고 드로콜·프리미티브 수가 평소보다 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "draw_calls",
+     "explanation": "드로콜은 평소 907에서 15715로, Basepass 드로콜은 1에서 7405로 증가했습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "DrawCall/Basepass",
+       "segment": 7405.0,
+       "baseline": 1.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902218.0,
+       "baseline": 102582.0
+      }
+     ],
+     "next_check": "S3 구간의 씬에서 드로콜을 많이 만드는 메시와 인스턴스를 찾아 인스턴싱·컬링을 적용하세요."
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": true,
+ "tool_calls": 19,
+ "budget": 30,
+ "usage": {
+  "input": 14483,
+  "cached": 8637,
+  "output": 5558
+ },
+ "cost": 0.00344997,
+ "seconds": 32.72760033607483,
+ "capture": "capture_j",
+ "repeat": 1,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 2,
+  "missed": [],
+  "extra": [
+   [
+    "H1",
+    "loading"
+   ],
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 18,
+  "evidence": 18
+ }
+}

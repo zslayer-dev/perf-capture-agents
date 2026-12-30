@@ -1,0 +1,179 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S2 액터 틱 비용 줄이기",
+   "why": "160프레임 동안 예산을 프레임당 5.78ms 넘겨, 지속적인 과부하 영향이 가장 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "TickActors가 크게 늘었고 전체 틱 수도 평소보다 급증했습니다. 렌더 스레드 대기는 원인이 아니라 게임 스레드 작업을 기다린 결과로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2828.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "늘어난 틱을 발생시키는 액터와 틱 함수별 호출량·실행 시간을 추적해 불필요한 틱을 줄이거나 빈도를 낮추세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 렌더 드로콜과 가시성 작업 줄이기",
+   "why": "202프레임 연속으로 예산을 프레임당 2.90ms 넘겼으며, 드로콜과 그려지는 프리미티브가 평소보다 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "draw_calls",
+     "explanation": "드로콜과 프리미티브 수, 오클루전 테스트 드로콜이 모두 급증했습니다. StartDelay와 Visibility 대기는 이 렌더 작업 증가에 뒤따르는 대기 시간입니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      },
+      {
+       "column": "DrawCall/BeginOcclusionTests",
+       "segment": 8259.0,
+       "baseline": 855.0
+      }
+     ],
+     "next_check": "해당 구간의 씬·오브젝트별 드로콜과 프리미티브 기여도를 찾아 인스턴싱, 메시 병합, 가시성 컬링을 검토하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 TSR·화면 공간 후처리 비용 낮추기",
+   "why": "100프레임 연속으로 예산을 프레임당 4.64ms 넘겼고, TSR과 SSAO GPU 시간이 크게 상승했습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "resolution_post",
+     "explanation": "GPU 시간이 크게 늘어난 가운데 TSR과 SSAO 비용이 평소보다 높습니다. 이 후처리 패스들의 해상도·품질 설정을 우선 확인할 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.3,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해당 구간의 렌더 해상도와 TSR·SSAO 품질 설정을 확인하고, 각 패스를 낮춘 비교 캡처로 GPU 시간이 줄어드는지 검증하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 조명 GPU 패스 점검",
+   "why": "S4의 100프레임 과부하 구간에서 조명 GPU 비용도 평소보다 높아 별도로 확인할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 상승했습니다. 다만 전체 라이트 수는 동일하고 그림자 패스도 증가하지 않아, 라이트 수나 그림자 맵 증가가 원인이라고 단정할 수는 없습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      },
+      {
+       "column": "LightCount/All",
+       "segment": 24.0,
+       "baseline": 24.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.06,
+       "baseline": 0.07
+      }
+     ],
+     "next_check": "GPU 조명 패스를 라이트별로 분해해 비용이 오른 조명이나 셰이딩 경로를 찾아 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 가비지 컬렉션 일시 정지 줄이기",
+   "why": "한 프레임의 단발성 스파이크지만 FrameTime이 256.44ms까지 치솟았고, GC 비용이 기록되어 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션 작업이 크게 발생했고 이벤트에도 GC가 기록되어 있습니다. 렌더 스레드의 긴 대기는 이 구간의 게임 스레드 정지에 따른 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.36,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전의 할당량과 수거 대상 객체를 추적해 대량 할당 지점을 찾고, 수명·할당 패턴을 조정하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 WorldTickMisc 미분류 비용 원인 추적",
+   "why": "단 한 프레임이지만 미분류 게임 스레드 작업이 168.86ms로 커서 GC만으로는 전체 스파이크를 설명할 수 없습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 증가했지만 제공된 지표만으로는 구체적인 원인을 액터 틱 등 특정 범주에 확정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 168.86,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "프레임 199의 상세 CPU 트레이스에서 WorldTickMisc 내부 호출을 확인해 실제 작업을 식별하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 24,
+ "budget": 24,
+ "usage": {
+  "input": 24418,
+  "cached": 18399,
+  "output": 5072
+ },
+ "cost": 0.00332189,
+ "seconds": 29.37751269340515,
+ "capture": "capture_h",
+ "repeat": 3,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S4",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 13,
+  "evidence": 13
+ }
+}

@@ -1,0 +1,464 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 199,
+   "last": 199
+  },
+  {
+   "id": "S2",
+   "first": 399,
+   "last": 558
+  },
+  {
+   "id": "S3",
+   "first": 699,
+   "last": 900
+  },
+  {
+   "id": "S4",
+   "first": 982,
+   "last": 1081
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 단일 프레임 게임 스레드 급증 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "게임 스레드의 비대기 작업부터 확인하고, 해당 프레임의 top_changes를 먼저 살펴보세요. 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 관련 열에서 실제 증가 근거가 있는지 확인하고, 대기 시간은 원인으로 분류하지 마세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 지속 구간 게임 스레드 부담 분석",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "게임 스레드의 비대기 작업을 먼저 살펴보고, 구간의 top_changes로 증가 항목을 확인하세요. 액터 틱·애니메이션·물리·가비지 컬렉션·로딩을 후보 영역으로 점검하되, 실제 수치 근거가 있는 원인만 분리해 기록하세요. Wait·Idle·StartDelay 열은 원인에서 제외하세요.",
+   "id": "T2"
+  },
+  {
+   "title": "S3 렌더 스레드 부담 분석",
+   "segment_ids": [
+    "S3"
+   ],
+   "instruction": "렌더 스레드의 비대기 작업부터 확인하고, top_changes를 먼저 살펴보세요. 드로콜과 그림자·조명 관련 항목을 우선 점검하고 GPU 작업 증가가 함께 뒷받침되는지도 확인하세요. 기다림 열은 원인으로 보지 말고, 근거가 부족한 원인은 기록하지 마세요.",
+   "id": "T3"
+  },
+  {
+   "title": "S4 렌더 스레드 및 GPU 부담 분석",
+   "segment_ids": [
+    "S4"
+   ],
+   "instruction": "렌더 스레드와 GPU의 비대기 작업을 각각 확인하고, top_changes를 먼저 살펴보세요. 드로콜·그림자와 조명·화면 해상도와 후처리 영역을 점검해 두 스레드의 증가 근거를 구분하세요. 둘 이상의 원인이 확인되면 따로 기록하고, 대기 시간은 원인으로 분류하지 마세요.",
+   "id": "T4"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드에서 GarbageCollection 작업이 67.35ms로 증가했고 GC가 1회 기록되어, 프레임 급증에 가비지 컬렉션이 기여한 근거가 있습니다. RenderThread/EventWait는 대기 시간이므로 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.36,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "WorldTickMisc의 세부 작업을 확인해 가비지 컬렉션 외에 게임 스레드 시간을 늘린 원인이 있는지 살펴보세요."
+    }
+   ],
+   "not_found": "WorldTickMisc가 168.86ms로 증가했지만 구체적인 원인을 특정할 근거가 부족합니다. 액터 틱·애니메이션·물리·로딩은 확인 가능한 증가 근거가 없습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5471,
+    "cached": 2924,
+    "output": 858
+   },
+   "start": 7.416442632675171,
+   "end": 15.917762517929077
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간 증가와 함께 액터 틱 비용이 크게 증가해, 지속 구간의 주요 부담으로 판단됩니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 22.47,
+       "baseline": 2.27
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "개별 액터와 컴포넌트의 Tick별 비용을 추적해 부담이 집중된 대상을 확인하세요."
+    }
+   ],
+   "not_found": "애니메이션·물리·가비지 컬렉션·로딩은 증가 수치 근거를 확보하지 못해 원인으로 분류하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5231,
+    "cached": 2881,
+    "output": 820
+   },
+   "start": 7.432461261749268,
+   "end": 17.19493556022644
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "draw_calls",
+     "explanation": "RHI 드로콜과 Basepass 드로콜이 평소보다 크게 늘었고 GPU Basepass 시간도 증가해 드로콜 부담이 뒷받침됩니다. 대기 시간 증가는 원인 근거로 사용하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "DrawCall/Basepass",
+       "segment": 7405.0,
+       "baseline": 1.0
+      },
+      {
+       "column": "GPU/Basepass",
+       "segment": 0.73,
+       "baseline": 0.15
+      },
+      {
+       "column": "GPUTime",
+       "segment": 6.89,
+       "baseline": 4.27
+      }
+     ],
+     "next_check": "드로콜 증가가 어떤 패스나 오브젝트에서 발생했는지, 해당 패스의 렌더링 호출을 세부적으로 확인하세요."
+    }
+   ],
+   "not_found": "그림자·조명 관련 항목의 구간 값과 평소 값을 확인하지 못해 별도 원인으로 판단할 근거가 부족합니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 4075,
+    "cached": 1242,
+    "output": 781
+   },
+   "start": 7.445482015609741,
+   "end": 13.413058519363403
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "resolution_post",
+     "explanation": "GPU 후처리 부담이 증가했습니다. 특히 Temporal Super Resolution과 SSAO 작업 시간이 평소보다 커졌습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.3,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "Temporal Super Resolution의 해상도·품질 설정과 SSAO 후처리 설정을 각각 낮춰 GPU 시간을 비교하세요."
+    },
+    {
+     "segment_id": "S4",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 처리 부담이 확인됩니다. 다만 그림자 드로콜 증가는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 그림자 활성화 상태를 확인해 조명 처리 증가 원인을 좁히세요."
+    }
+   ],
+   "not_found": "드로콜 증가 근거는 없습니다(RHI/DrawCalls 907.0 대 907.0). 렌더 스레드의 비대기 원인도 확인되지 않았습니다. 관측된 RenderThread 대기 및 DrawSceneCommand_StartDelay는 원인으로 분류하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7933,
+    "cached": 5132,
+    "output": 1419
+   },
+   "start": 7.459504127502441,
+   "end": 19.65451741218567
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 1.2123682498931885,
+   "end": 7.415444850921631,
+   "usage": {
+    "input": 1046,
+    "cached": 0,
+    "output": 953
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 19.655516386032104,
+   "end": 26.223893880844116,
+   "usage": {
+    "input": 1386,
+    "cached": 0,
+    "output": 1124
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "게임 스레드 GC 급증 원인 점검",
+   "why": "256.44ms의 큰 프레임 시간이 관측되어 우선 확인하되, 1프레임에 한정된 급증임을 고려했습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드에서 GarbageCollection 작업이 67.35ms로 증가했고 GC가 1회 기록되어, 프레임 급증에 가비지 컬렉션이 기여한 근거가 있습니다. RenderThread/EventWait는 대기 시간이므로 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.36,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "WorldTickMisc의 세부 작업을 확인해 가비지 컬렉션 외에 게임 스레드 시간을 늘린 원인이 있는지 살펴보세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 256.44
+    }
+   ]
+  },
+  {
+   "title": "액터 틱 비용 추적",
+   "why": "22.48ms 프레임이 160프레임 이어져 프레임 시간과 지속성을 함께 고려했습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간 증가와 함께 액터 틱 비용이 크게 증가해, 지속 구간의 주요 부담으로 판단됩니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 22.47,
+       "baseline": 2.27
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "개별 액터와 컴포넌트의 Tick별 비용을 추적해 부담이 집중된 대상을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 160,
+     "frame_ms": 22.48
+    }
+   ]
+  },
+  {
+   "title": "드로콜 증가 원인 추적",
+   "why": "19.6ms 프레임이 202프레임 이어져 지속 구간의 부담으로 우선순위를 높였습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S3",
+     "cause": "draw_calls",
+     "explanation": "RHI 드로콜과 Basepass 드로콜이 평소보다 크게 늘었고 GPU Basepass 시간도 증가해 드로콜 부담이 뒷받침됩니다. 대기 시간 증가는 원인 근거로 사용하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "DrawCall/Basepass",
+       "segment": 7405.0,
+       "baseline": 1.0
+      },
+      {
+       "column": "GPU/Basepass",
+       "segment": 0.73,
+       "baseline": 0.15
+      },
+      {
+       "column": "GPUTime",
+       "segment": 6.89,
+       "baseline": 4.27
+      }
+     ],
+     "next_check": "드로콜 증가가 어떤 패스나 오브젝트에서 발생했는지, 해당 패스의 렌더링 호출을 세부적으로 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 202,
+     "frame_ms": 19.6
+    }
+   ]
+  },
+  {
+   "title": "Temporal Super Resolution·SSAO 설정 비교",
+   "why": "21.34ms 프레임이 100프레임 이어진 후처리 부담으로, 더 오래 지속된 항목들 다음에 배치했습니다.",
+   "findings": [
+    {
+     "id": "F4",
+     "segment_id": "S4",
+     "cause": "resolution_post",
+     "explanation": "GPU 후처리 부담이 증가했습니다. 특히 Temporal Super Resolution과 SSAO 작업 시간이 평소보다 커졌습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.3,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "Temporal Super Resolution의 해상도·품질 설정과 SSAO 후처리 설정을 각각 낮춰 GPU 시간을 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 21.34
+    }
+   ]
+  },
+  {
+   "title": "조명 처리 비용 확인",
+   "why": "21.34ms 프레임이 100프레임 이어진 조명 부담으로, 후처리 부담과 같은 지속도·프레임 시간 수준에 배치했습니다.",
+   "findings": [
+    {
+     "id": "F5",
+     "segment_id": "S4",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 증가해 조명 처리 부담이 확인됩니다. 다만 그림자 드로콜 증가는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 그림자 활성화 상태를 확인해 조명 처리 증가 원인을 좁히세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 21.34
+    }
+   ]
+  }
+ ],
+ "tool_calls": 24,
+ "usage": {
+  "input": 25142,
+  "cached": 12179,
+  "output": 5955
+ },
+ "cost": 0.0043955900000000004,
+ "seconds": 26.223893880844116,
+ "capture": "capture_h",
+ "repeat": 1,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S4",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 13,
+  "evidence": 13
+ }
+}

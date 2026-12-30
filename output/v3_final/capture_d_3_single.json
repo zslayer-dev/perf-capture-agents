@@ -1,0 +1,112 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "LabUnit 액터 틱 급증 조사 및 축소",
+   "why": "S1은 240프레임 동안 프레임 시간이 24.08ms로 예산을 넘었고, 액터 틱 증가가 확인되어 누적 영향이 가장 큽니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThread의 TickActors가 크게 늘었고 LabUnit 틱 수가 급증해 액터 틱이 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "FrameTime",
+       "segment": 24.08,
+       "baseline": 5.96
+      }
+     ],
+     "next_check": "LabUnit 액터별 틱 호출 빈도와 불필요한 틱 등록을 추적하고, 비활성화·간격 조정 후 재측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "WorldTickMisc의 190.49ms 구간 추적",
+   "why": "S2는 한 프레임뿐이지만 프레임 시간이 275.85ms이며, GC 외에 큰 WorldTickMisc 비용이 있어 추가 추적이 필요합니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc 비용이 크게 증가했지만 현재 지표만으로 구체적인 원인을 분류할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "FrameTime",
+       "segment": 275.85,
+       "baseline": 5.96
+      }
+     ],
+     "next_check": "S2 프레임의 CPU 트레이스에서 WorldTickMisc 내부 호출을 확인하고 GC 비용과 분리해 분석하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 가비지 컬렉션 정지 비용 완화",
+   "why": "S2에서 GC가 발생했고 GameThread 비용이 크게 늘었습니다. 단일 프레임 영향은 WorldTickMisc보다 작지만 별도 원인으로 다뤄야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "해당 프레임에 GC 1회가 기록됐고 GarbageCollection 비용이 증가해 프레임 지연의 일부를 차지합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 전후의 할당량과 수집 트리거를 확인하고, 불필요한 할당을 줄이거나 수집 시점을 조정한 뒤 재측정하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 11,
+ "budget": 11,
+ "usage": {
+  "input": 15542,
+  "cached": 14224,
+  "output": 2584
+ },
+ "cost": 0.0015660399999999999,
+ "seconds": 19.25182008743286,
+ "capture": "capture_d",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 9,
+  "evidence": 9
+ }
+}

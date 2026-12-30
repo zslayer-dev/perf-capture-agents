@@ -1,0 +1,295 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598
+  },
+  {
+   "id": "S2",
+   "first": 1109,
+   "last": 1109
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 지속적인 게임 스레드 초과 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "GameThread의 비대기 작업 열을 먼저 확인하고, 240프레임에 걸친 비용 증가를 설명하는 원인이 있는지 살펴보세요. Wait, Idle, StartDelay 열은 원인으로 분류하지 말고, 근거가 확인되는 원인만 보고하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 — 단일 프레임 게임 스레드 스파이크 분석",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "해당 프레임의 GameThread에서 비대기 작업 열을 먼저 확인하고, 단발성 급증에 해당하는 원인이 있는지 살펴보세요. Wait, Idle, StartDelay 열은 원인으로 분류하지 말고, 근거가 확인되는 원인만 보고하세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThread의 TickActors 비용이 21.62ms로 평소 0.09ms보다 크게 증가했고, LabUnit 틱도 3000회로 평소 0회에서 늘었습니다. LabUnit 액터 수는 양쪽 모두 3000이므로 액터 수 증가보다는 틱 작업이 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "ActorCount/LabUnit",
+       "segment": 3000.0,
+       "baseline": 3000.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 활성화 상태와 틱당 수행 작업을 확인해 비용 증가 원인을 좁히세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 12826,
+    "cached": 9898,
+    "output": 1000
+   },
+   "start": 3.284677743911743,
+   "end": 18.443230628967285
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "GameThread의 GarbageCollection이 65.43ms로 평소 0.0ms보다 증가했고 GC/Count도 1.0으로 평소 0.0보다 높아, 이 프레임에 GC가 발생한 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트 시점과 메모리 할당·해제 내역을 프로파일링해 GC 소요 시간을 줄일 수 있는지 확인하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 190.49ms로 평소 0.09ms보다 크게 늘었지만, TickActors와 전체 틱 수는 평소와 같아 이 증가분의 구체적인 원인은 확인할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.09,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 28.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "상세 CPU 트레이스에서 WorldTickMisc의 하위 작업을 분해해 어느 작업이 시간을 소비했는지 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 11215,
+    "cached": 8268,
+    "output": 1196
+   },
+   "start": 3.300030469894409,
+   "end": 16.3868350982666
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.1478426456451416,
+   "end": 3.284677743911743,
+   "usage": {
+    "input": 755,
+    "cached": 0,
+    "output": 430
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 18.444737195968628,
+   "end": 23.479650020599365,
+   "usage": {
+    "input": 1081,
+    "cached": 0,
+    "output": 768
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "LabUnit 틱 작업 비용 점검",
+   "why": "틱 비용이 증가한 상태가 240프레임 이어져, 단일 프레임 급증보다 지속적인 부담을 먼저 줄이는 것이 우선입니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "GameThread의 TickActors 비용이 21.62ms로 평소 0.09ms보다 크게 증가했고, LabUnit 틱도 3000회로 평소 0회에서 늘었습니다. LabUnit 액터 수는 양쪽 모두 3000이므로 액터 수 증가보다는 틱 작업이 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.62,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "ActorCount/LabUnit",
+       "segment": 3000.0,
+       "baseline": 3000.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 활성화 상태와 틱당 수행 작업을 확인해 비용 증가 원인을 좁히세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.08
+    }
+   ]
+  },
+  {
+   "title": "WorldTickMisc 하위 작업 추적",
+   "why": "190.49ms로 증가한 비용의 구체적 원인이 확인되지 않아 상세 트레이스로 먼저 좁혀야 합니다. 원인 확인이 필요합니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 190.49ms로 평소 0.09ms보다 크게 늘었지만, TickActors와 전체 틱 수는 평소와 같아 이 증가분의 구체적인 원인은 확인할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 190.49,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.09,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 28.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "상세 CPU 트레이스에서 WorldTickMisc의 하위 작업을 분해해 어느 작업이 시간을 소비했는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  },
+  {
+   "title": "GC 발생 비용 최적화",
+   "why": "GC가 발생한 한 프레임에서 65.43ms를 사용했으므로 메모리 할당·해제와 GC 시점을 점검합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "garbage_collection",
+     "explanation": "GameThread의 GarbageCollection이 65.43ms로 평소 0.0ms보다 증가했고 GC/Count도 1.0으로 평소 0.0보다 높아, 이 프레임에 GC가 발생한 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.43,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.05,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 이벤트 시점과 메모리 할당·해제 내역을 프로파일링해 GC 소요 시간을 줄일 수 있는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 275.85
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "usage": {
+  "input": 25877,
+  "cached": 18166,
+  "output": 3394
+ },
+ "cost": 0.00264976,
+ "seconds": 23.479650020599365,
+ "capture": "capture_d",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 9,
+  "evidence": 9
+ }
+}

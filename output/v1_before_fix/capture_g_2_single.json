@@ -1,0 +1,260 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1·S5 액터 틱 급증 완화",
+   "why": "두 구간 모두 100프레임 연속으로 예산을 넘었고, TickActors 시간이 크게 늘어 장시간 지속된 반복 비용을 먼저 줄이는 것이 효과적입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "TickActors가 평소보다 크게 늘었고 틱 수 지표도 급증해, 액터 틱 비용이 게임 스레드 병목의 직접 근거입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.98,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "틱을 수행하는 액터·컴포넌트별 호출 수와 소요 시간을 프로파일링해 불필요한 틱을 비활성화하거나 빈도를 낮추세요."
+    },
+    {
+     "segment_id": "S5",
+     "cause": "actor_tick",
+     "explanation": "TickActors와 전체 틱 수가 크게 증가해 S1과 같은 액터 틱 문제가 반복된 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 18.87,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2600.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2628.0,
+       "baseline": 28.0
+      }
+     ],
+     "next_check": "틱을 수행하는 액터·컴포넌트별 호출 수와 소요 시간을 프로파일링해 불필요한 틱을 비활성화하거나 빈도를 낮추세요."
+    }
+   ]
+  },
+  {
+   "title": "S2·S6 TSR 후처리 비용 점검",
+   "why": "각각 100프레임 이어진 두 구간에서 GPU 시간이 높았고, Temporal Super Resolution 비용이 평소보다 크게 증가해 지속적인 예산 초과에 영향을 줍니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution 시간이 평소보다 크게 늘어 GPU 병목에 기여한 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.35,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.41,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "TSR의 내부 해상도·업스케일 설정과 해당 구간의 화면 해상도를 확인하고, 설정별 GPU 시간을 비교하세요."
+    },
+    {
+     "segment_id": "S6",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution 시간이 평소보다 크게 늘어 GPU 병목에 기여한 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 11.5,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 18.93,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "TSR의 내부 해상도·업스케일 설정과 해당 구간의 화면 해상도를 확인하고, 설정별 GPU 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2·S6 조명 렌더링 비용 줄이기",
+   "why": "S2와 S6은 각각 100프레임 지속된 GPU 병목 구간이며, 두 구간 모두 GPU 조명 비용이 평소보다 커 조명 최적화가 공통 작업 후보입니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 비용이 평소보다 크게 증가해 조명 렌더링 부담이 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "해당 구간의 동적 조명 수와 조명별 렌더링 비용을 확인하고, 불필요한 동적 조명 및 그림자 사용을 줄여 비교하세요."
+    },
+    {
+     "segment_id": "S6",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 비용이 평소보다 크게 증가해 조명 렌더링 부담이 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.65,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "해당 구간의 동적 조명 수와 조명별 렌더링 비용을 확인하고, 불필요한 동적 조명 및 그림자 사용을 줄여 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 오클루전 테스트 드로콜 부담 점검",
+   "why": "102프레임 동안 예산을 넘은 구간에서 오클루전 테스트 드로콜 수가 평소보다 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "draw_calls",
+     "explanation": "오클루전 테스트 드로콜 수와 GPU 오클루전 테스트 시간이 모두 증가해 가시성 처리·드로콜 부담을 뒷받침합니다.",
+     "evidence": [
+      {
+       "column": "DrawCall/BeginOcclusionTests",
+       "segment": 2565.0,
+       "baseline": 855.0
+      },
+      {
+       "column": "GPU/BeginOcclusionTests",
+       "segment": 1.89,
+       "baseline": 0.29
+      }
+     ],
+     "next_check": "해당 구간의 가시 오브젝트와 오클루전 테스트 입력을 확인하고, 불필요한 렌더 프록시·메시를 줄인 뒤 드로콜 수를 재측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 조명 수와 조명 렌더링 점검",
+   "why": "S4는 102프레임 이어졌으며 조명 드로콜 수가 평소보다 세 배로 늘어, 지속 구간에서 조명 부담을 별도로 확인할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "shadows_lights",
+     "explanation": "조명 드로콜 수가 평소보다 크게 증가해 조명 수 또는 조명 처리 부담의 근거가 됩니다.",
+     "evidence": [
+      {
+       "column": "DrawCall/Lights",
+       "segment": 72.0,
+       "baseline": 24.0
+      }
+     ],
+     "next_check": "해당 구간의 활성 조명과 그림자 업데이트 대상을 확인하고, 불필요한 조명·그림자 처리를 줄인 뒤 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 가비지 컬렉션 스파이크 완화",
+   "why": "S3는 단 한 프레임이지만 FrameTime이 267.92ms로 크게 튀었고, 명시적인 가비지 컬렉션 시간이 기록됐습니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "garbage_collection",
+     "explanation": "가비지 컬렉션과 전체 GC 시간이 기록되어 프레임 급증의 확인 가능한 원인 중 하나입니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 267.92,
+       "baseline": 5.92
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.96,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 15.57,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전의 오브젝트 생성·참조 해제량과 GC 실행 시점을 추적해 불필요한 할당을 줄이고 수집 시점 정책을 점검하세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 WorldTickMisc 잔여 스파이크 원인 세분화",
+   "why": "S3의 단일 프레임 스파이크에서 WorldTickMisc 시간이 크게 증가했지만 이 지표만으로 구체적인 원인을 특정할 수 없어 추가 계측이 필요합니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 늘었으나 현재 지표만으로는 어떤 작업이 시간을 사용했는지 판별할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 182.37,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc 내부 작업을 세부 마커로 나눠 캡처하고, 같은 프레임의 비동기 로딩·스트리밍 및 월드 틱 하위 작업을 대조하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 24,
+ "budget": 24,
+ "usage": {
+  "input": 22890,
+  "cached": 17052,
+  "output": 6435
+ },
+ "cost": 0.00397182,
+ "seconds": 33.02755260467529,
+ "capture": "capture_g",
+ "repeat": 2,
+ "score": {
+  "planted": 6,
+  "found": 6,
+  "wrong": 3,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ],
+   [
+    "S4",
+    "shadows_lights"
+   ],
+   [
+    "S6",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 18,
+  "evidence": 20
+ }
+}

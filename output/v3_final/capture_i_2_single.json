@@ -1,0 +1,222 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1·S3 LabUnit 액터 틱 수 줄이기",
+   "why": "액터 틱 비용이 두 구간에서 크게 늘어 총 252프레임 동안 예산 초과가 이어져 먼저 최적화합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors와 LabUnit 틱 수가 평소보다 크게 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 23.0,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "FrameTime",
+       "segment": 26.05,
+       "baseline": 5.87
+      }
+     ],
+     "next_check": "LabUnit 액터의 틱 등록 수와 틱 로직을 점검하고, 비활성 상태에서 틱 중지·틱 빈도 감소·작업 분산을 시험하세요."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "actor_tick",
+     "explanation": "GPU 시간은 평소 수준인 반면 액터 틱과 LabUnit 틱 수가 크게 늘어 게임 스레드가 병목입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 17.35,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2400.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 19.68,
+       "baseline": 2.24
+      }
+     ],
+     "next_check": "S1과 같은 LabUnit 틱 경로가 원인인지 확인하고, 틱 최적화 후 GameThreadTime과 틱 수를 다시 측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 Temporal Super Resolution 비용 낮추기",
+   "why": "150프레임 동안 GPU와 렌더 스레드가 예산을 넘었고, TSR 비용 증가가 확인됩니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution GPU 시간이 크게 늘어 GPU 병목에 기여합니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.39,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 19.97,
+       "baseline": 4.26
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 21.24,
+       "baseline": 5.83
+      }
+     ],
+     "next_check": "화면 비율·TSR 품질 설정을 한 단계씩 낮춰 GPU/TemporalSuperResolution과 프레임 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 드로콜·베이스패스 수 줄이기",
+   "why": "S1의 긴 예산 초과 구간에서 드로콜 관련 개수가 급증해 별도의 렌더링 최적화가 필요합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "draw_calls",
+     "explanation": "RHI 드로콜과 베이스패스 호출 수가 평소보다 크게 증가했습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "DrawCall/Basepass",
+       "segment": 7405.0,
+       "baseline": 1.0
+      },
+      {
+       "column": "DrawCall/BeginOcclusionTests",
+       "segment": 8259.0,
+       "baseline": 855.0
+      }
+     ],
+     "next_check": "S1에서 드로콜을 만드는 액터·메시를 찾아 인스턴싱, 메시 병합, 가시성 컬링 적용 전후를 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 조명 비용 확인 및 낮추기",
+   "why": "S2는 GPU 병목이 지속된 구간이며 GPU 조명 비용도 평소보다 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 비용 증가가 관측되어 조명 처리가 GPU 부하의 일부로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.71,
+       "baseline": 0.2
+      },
+      {
+       "column": "GPUTime",
+       "segment": 19.97,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "비용이 큰 동적 조명과 그림자 설정을 개별로 비활성화해 GPU/Lights 및 전체 GPU 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 WorldTickMisc 184ms 원인 추적",
+   "why": "단발성이지만 프레임이 272.19ms까지 늘었고, 평소와 다른 WorldTickMisc 시간이 가장 큰 미확인 비용입니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 크게 증가했지만 현재 계측만으로 구체 원인을 특정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 184.07,
+       "baseline": 0.09
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 271.47,
+       "baseline": 2.24
+      },
+      {
+       "column": "FrameTime",
+       "segment": 272.19,
+       "baseline": 5.87
+      }
+     ],
+     "next_check": "프레임 1119의 WorldTickMisc 하위 구간을 트레이스로 분해해 동기 작업이나 월드 업데이트의 실제 호출 경로를 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 가비지 컬렉션 스파이크 완화",
+   "why": "단발 프레임에서 가비지 컬렉션 비용이 확인되어 GC로 인한 추가 hitch를 줄여야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "garbage_collection",
+     "explanation": "GC 이벤트와 함께 가비지 컬렉션 시간이 기록되어 단발 스파이크의 일부 원인이 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.53,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 17.8,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전 메모리·객체 생성량과 수집 시점을 추적하고, 객체 수명 관리 및 수집 시점 분산 효과를 검증하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 16,
+ "budget": 27,
+ "usage": {
+  "input": 12252,
+  "cached": 6238,
+  "output": 4100
+ },
+ "cost": 0.00271378,
+ "seconds": 22.837459325790405,
+ "capture": "capture_i",
+ "repeat": 2,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 20,
+  "evidence": 20
+ }
+}

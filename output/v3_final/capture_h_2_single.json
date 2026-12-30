@@ -1,0 +1,189 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S2 액터 틱 비용 줄이기",
+   "why": "160프레임 동안 지속되어 누적 초과 시간이 가장 크고, 게임 스레드 비용이 액터 틱과 함께 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 22.47ms로 늘어난 구간에서 액터 틱이 20.12ms를 차지하고, LabUnit 틱도 급증했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2800.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "GameThreadTime",
+       "segment": 22.47,
+       "baseline": 2.27
+      }
+     ],
+     "next_check": "LabUnit별 틱 빈도와 틱 내부 작업을 프로파일링해 불필요한 틱을 줄이거나 간격을 늘리세요."
+    }
+   ]
+  },
+  {
+   "title": "S3 드로콜·씬 제출량 줄이기",
+   "why": "202프레임 연속으로 예산을 넘었고, 렌더 스레드 시간과 드로콜·그려진 프리미티브 수가 함께 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "draw_calls",
+     "explanation": "렌더 스레드 시간이 19.58ms인 동안 RHI 드로콜과 베이스패스 드로콜, 씬 인스턴스 수가 평소보다 급증해 렌더링 제출량이 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "RenderThreadTime",
+       "segment": 19.58,
+       "baseline": 5.95
+      },
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "DrawCall/Basepass",
+       "segment": 7405.0,
+       "baseline": 1.0
+      },
+      {
+       "column": "GPUSceneInstanceCount",
+       "segment": 8405.0,
+       "baseline": 905.0
+      },
+      {
+       "column": "RHI/PrimitivesDrawn",
+       "segment": 902214.0,
+       "baseline": 102582.0
+      }
+     ],
+     "next_check": "해당 구간의 메시·인스턴스별 드로콜 기여를 확인하고 인스턴싱, 오클루전, 메시 병합을 점검하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 화면 해상도·후처리 비용 줄이기",
+   "why": "100프레임 연속으로 GPU 시간이 예산을 넘었고, TSR 비용이 평소보다 크게 늘었습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "resolution_post",
+     "explanation": "GPU 시간이 20.04ms인 구간에서 Temporal Super Resolution이 12.45ms로 크게 늘어 주요 비용으로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 20.04,
+       "baseline": 4.27
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR의 입력·출력 해상도와 품질 설정을 확인하고 낮춘 설정에서 GPU 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S4 조명·그림자 비용 줄이기",
+   "why": "S4의 GPU 병목을 만든 TSR 외에도 조명 관련 GPU 비용이 평소보다 크게 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights와 SSAO가 각각 평소보다 크게 늘어 조명·그림자 계열 비용도 별도로 점검할 근거가 있습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.3,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해당 구간의 동적 조명·그림자와 SSAO 설정을 분리해 끄거나 낮춰 GPU 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 가비지 컬렉션 스파이크 줄이기",
+   "why": "한 프레임의 초과 시간은 크지만 지속 구간이 아니며, GC 이벤트와 큰 GC 비용이 확인됩니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "garbage_collection",
+     "explanation": "프레임에서 GC 이벤트가 기록됐고 가비지 컬렉션 비용이 67.35ms로 나타나 일회성 스파이크의 한 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 직전 객체 생성·해제량과 GC 트리거 조건을 추적해 수집 시점과 힙 사용량을 점검하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1 WorldTickMisc 비용 세분화",
+   "why": "S1의 지속 시간이 한 프레임뿐이지만, GC만으로 설명되지 않는 매우 큰 게임 스레드 비용이 별도로 남습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 168.86ms로 크게 증가했지만 제공된 지표만으로는 구체적인 원인 범주를 판단할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 168.86,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc 내부 이벤트를 더 세분화해 캡처하고 GC 작업과 겹치는지 확인하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 24,
+ "budget": 24,
+ "usage": {
+  "input": 18157,
+  "cached": 13522,
+  "output": 3298
+ },
+ "cost": 0.0022477200000000004,
+ "seconds": 20.43509554862976,
+ "capture": "capture_h",
+ "repeat": 2,
+ "score": {
+  "planted": 4,
+  "found": 4,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S4",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 15,
+  "evidence": 15
+ }
+}

@@ -1,0 +1,112 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1 액터 틱 비용 줄이기",
+   "why": "두 구간 모두 200프레임이지만 S1은 예산 초과 폭이 더 커 누적 영향이 가장 크며, 액터 틱 시간이 직접 증가했습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 액터 틱 시간이 평소보다 크게 늘었고, 틱 수 증가도 함께 관측됐습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 2328.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "FrameTime",
+       "segment": 19.46,
+       "baseline": 5.93
+      }
+     ],
+     "next_check": "S1에서 틱 수가 급증한 액터를 프로파일링하고, 불필요한 틱을 비활성화하거나 틱 빈도를 낮춘 뒤 재측정하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 TSR·SSAO 후처리 비용 낮추기",
+   "why": "S2의 200프레임 지연에서 Temporal Super Resolution과 SSAO 비용이 평소보다 크게 늘어 후처리 최적화가 우선입니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU 시간이 크게 증가했고, Temporal Super Resolution과 SSAO 패스도 각각 평소보다 늘었습니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 17.42,
+       "baseline": 4.26
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "S2 재현 조건에서 TSR 출력 해상도나 품질을 낮추고 SSAO를 끈 A/B 테스트로 각 패스가 프레임 시간을 얼마나 줄이는지 확인하세요."
+    }
+   ]
+  },
+  {
+   "title": "S2 조명 비용 점검",
+   "why": "S2의 조명 패스 시간이 평소보다 증가해 후처리와 별도로 조명 설정도 점검할 필요가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 패스 비용이 평소보다 크게 늘었습니다. 이 구간의 조명 비용 증가가 지연에 기여한 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPUTime",
+       "segment": 17.42,
+       "baseline": 4.26
+      }
+     ],
+     "next_check": "S2에서 조명별 GPU 비용과 그림자 설정을 확인하고, 조명 또는 그림자 품질을 낮춘 뒤 GPU 시간을 비교하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "budget": 12,
+ "usage": {
+  "input": 8049,
+  "cached": 5505,
+  "output": 1876
+ },
+ "cost": 0.00124745,
+ "seconds": 13.076246738433838,
+ "capture": "capture_f",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 8,
+  "evidence": 8
+ }
+}

@@ -1,0 +1,227 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 499,
+   "last": 741,
+   "kind": "slow"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1: 지속 프레임 예산 초과 분석",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 top_changes로 구간과 평소의 차이를 확인하세요. FrameTime(24.51ms 대 5.83ms), GameThreadTime(24.22ms 대 2.29ms), RenderThreadTime(24.5ms 대 5.84ms), GPUTime(23.32ms 대 4.24ms) 변화를 중심으로 살펴보고, 필요하면 column_stats·find_columns·events로 관련 작업을 확인하세요. RHIThreadTime(1.65ms 대 1.62ms)은 변화가 거의 없는 점도 참고하세요. Wait, Idle, StartDelay 열은 원인이 아닌 대기 시간으로 취급하고, 확인된 근거가 있을 때만 원인 종류를 판단하세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱 시간이 크게 늘어 게임 스레드의 지속적인 프레임 예산 초과를 설명합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "느려진 구간에서 액터별 Tick 비용과 활성 액터 수를 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 처리 시간이 크게 증가해 GPU 부하 상승에 기여합니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 설정과 내부 렌더 해상도 변화를 평소 구간과 비교하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 작업이 증가해 조명 처리도 추가 GPU 부하 요인입니다. 그림자 렌더링 지표는 증가하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "활성 조명 수와 GPU 조명 비용을 비교해 증가 원인을 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8392,
+    "cached": 5595,
+    "output": 1306
+   },
+   "start": 6.30495285987854,
+   "end": 18.202362060546875
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 1.8440299034118652,
+   "end": 6.30495285987854,
+   "usage": {
+    "input": 683,
+    "cached": 0,
+    "output": 401
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 18.204866886138916,
+   "end": 20.936819791793823,
+   "usage": {
+    "input": 898,
+    "cached": 0,
+    "output": 342
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 Tick 비용 점검",
+   "why": "S1에서 가장 큰 지속 프레임 예산 초과 요인으로 분석됐습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱 시간이 크게 늘어 게임 스레드의 지속적인 프레임 예산 초과를 설명합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "느려진 구간에서 액터별 Tick 비용과 활성 액터 수를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "TSR 설정 및 내부 렌더 해상도 점검",
+   "why": "S1의 지속적인 GPU 부하 증가 요인으로 분석됐습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU의 Temporal Super Resolution 처리 시간이 크게 증가해 GPU 부하 상승에 기여합니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR 설정과 내부 렌더 해상도 변화를 평소 구간과 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  },
+  {
+   "title": "활성 조명 수와 GPU 조명 비용 점검",
+   "why": "S1의 추가 GPU 부하 요인으로 분석됐습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 작업이 증가해 조명 처리도 추가 GPU 부하 요인입니다. 그림자 렌더링 지표는 증가하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "활성 조명 수와 GPU 조명 비용을 비교해 증가 원인을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 243,
+     "frame_ms": 24.51
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "usage": {
+  "input": 9973,
+  "cached": 5595,
+  "output": 2049
+ },
+ "cost": 0.00151825,
+ "seconds": 20.936819791793823,
+ "capture": "capture_e",
+ "repeat": 1,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

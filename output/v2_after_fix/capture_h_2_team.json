@@ -1,0 +1,536 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 199,
+   "last": 199
+  },
+  {
+   "id": "S2",
+   "first": 399,
+   "last": 558
+  },
+  {
+   "id": "S3",
+   "first": 699,
+   "last": 900
+  },
+  {
+   "id": "S4",
+   "first": 982,
+   "last": 1081
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 급증 조사",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "top_changes부터 확인하고, 게임 스레드의 Wait·Idle·StartDelay가 아닌 실제 작업 열을 먼저 살펴보세요. 변화가 큰 열을 기준으로 관련 열과 events를 확인해 원인 범주를 근거가 있을 때만 분류하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 지속적인 게임 스레드 병목 조사",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "top_changes부터 확인하고, 게임 스레드의 Wait·Idle·StartDelay가 아닌 실제 작업 열을 우선 살펴보세요. 변화가 큰 항목을 추린 뒤 관련 열과 events를 확인해 원인 범주를 근거가 있을 때만 분류하세요.",
+   "id": "T2"
+  },
+  {
+   "title": "S3 렌더 스레드 부하와 GPU 변화 조사",
+   "segment_ids": [
+    "S3"
+   ],
+   "instruction": "top_changes부터 확인하고, 렌더 스레드의 Wait·Idle·StartDelay가 아닌 실제 작업 열을 먼저 살펴보세요. 이어 GPU 관련 열의 변화를 확인하고, draw_calls·shadows_lights·resolution_post 등은 열과 events에서 근거가 확인될 때만 분류하세요.",
+   "id": "T3"
+  },
+  {
+   "title": "S4 렌더 스레드 및 GPU 부하 조사",
+   "segment_ids": [
+    "S4"
+   ],
+   "instruction": "top_changes부터 확인하고, 렌더 스레드와 GPU에서 변화가 큰 실제 작업 열을 우선 살펴보세요. Wait·Idle·StartDelay는 원인으로 보지 말고, 관련 열과 events를 확인해 원인 범주를 근거가 있을 때만 분류하세요.",
+   "id": "T4"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드에서 GarbageCollection이 67.35ms로 증가했고, 해당 프레임에 GC 이벤트도 기록되어 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.36,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 상세 이벤트와 수집 대상·수집 단계별 시간을 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 168.86ms로 크게 늘었지만 TickActors 등 확인한 개별 틱 열은 증가하지 않아 원인을 특정할 근거가 부족합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 168.86,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.09,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc의 하위 작업을 상세 트레이스로 나눠 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 5,
+   "usage": {
+    "input": 9786,
+    "cached": 7138,
+    "output": 776
+   },
+   "start": 5.1530537605285645,
+   "end": 16.728166341781616
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 22.47ms로 평소 2.27ms보다 크고, 실제 작업인 TickActors가 20.12ms로 평소 0.09ms보다 크게 늘었습니다. LabUnit 틱 수도 2800으로 평소 0에서 증가해 액터 틱이 병목의 근거로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 22.47,
+       "baseline": 2.27
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2800.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 로직과 틱 활성화 조건을 확인하고, 틱별 실행 비용 및 불필요한 틱을 줄일 여지가 있는지 프로파일링하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 5,
+   "usage": {
+    "input": 7520,
+    "cached": 4917,
+    "output": 775
+   },
+   "start": 5.168069124221802,
+   "end": 14.667715311050415
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "unknown",
+     "explanation": "RenderThreadTime 증가의 대부분은 기다림 열에 나타나고, 실제 작업 열과 GPU 열도 증가했지만 이를 draw_calls·shadows_lights·resolution_post 중 하나로 특정할 근거는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "RenderThreadTime",
+       "segment": 19.58,
+       "baseline": 5.95
+      },
+      {
+       "column": "Exclusive/RenderThread/EventWait/Visibility",
+       "segment": 14.79,
+       "baseline": 2.86
+      },
+      {
+       "column": "Exclusive/RenderThread/RDG",
+       "segment": 0.9,
+       "baseline": 0.28
+      },
+      {
+       "column": "Exclusive/RenderThread/InitViews_Scene",
+       "segment": 0.67,
+       "baseline": 0.17
+      },
+      {
+       "column": "GPUTime",
+       "segment": 6.89,
+       "baseline": 4.27
+      },
+      {
+       "column": "GPU/BeginOcclusionTests",
+       "segment": 1.89,
+       "baseline": 0.29
+      },
+      {
+       "column": "GPU/Basepass",
+       "segment": 0.73,
+       "baseline": 0.15
+      }
+     ],
+     "next_check": "RHI/DrawCalls와 주요 DrawCall 열, 해상도·후처리 열을 평소 값과 비교하고 Visibility 대기를 유발한 작업을 확인하세요."
+    }
+   ],
+   "not_found": "이벤트 기록이 없고, 원인을 구분할 DrawCall·해상도·후처리 근거는 확인하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10744,
+    "cached": 7837,
+    "output": 1368
+   },
+   "start": 5.181151628494263,
+   "end": 19.458683013916016
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "resolution_post",
+     "explanation": "GPU Temporal Super Resolution 시간이 크게 증가해 화면 해상도·후처리 계열 부하가 주된 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "해당 구간의 출력 해상도와 TSR 업스케일 설정이 평소와 달라졌는지 확인하세요."
+    },
+    {
+     "segment_id": "S4",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 및 SSAO 작업 시간도 평소보다 늘어 조명·음영 계열 부하가 추가로 관찰됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.3,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해당 구간의 조명 및 SSAO 설정·작업량 변화를 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8139,
+    "cached": 5226,
+    "output": 1201
+   },
+   "start": 5.1946728229522705,
+   "end": 16.792680263519287
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.2922694683074951,
+   "end": 5.152054071426392,
+   "usage": {
+    "input": 1046,
+    "cached": 1043,
+    "output": 925
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 19.461186170578003,
+   "end": 25.127205848693848,
+   "usage": {
+    "input": 1629,
+    "cached": 0,
+    "output": 983
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "GC 수집 비용 및 수집 단계 조사",
+   "why": "프레임 시간이 256.44ms인 구간에서 GC가 67.35ms로 나타나 단일 프레임의 큰 초과를 먼저 줄일 필요가 있습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "garbage_collection",
+     "explanation": "게임 스레드에서 GarbageCollection이 67.35ms로 증가했고, 해당 프레임에 GC 이벤트도 기록되어 있습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 67.35,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 16.36,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 상세 이벤트와 수집 대상·수집 단계별 시간을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 256.44
+    }
+   ]
+  },
+  {
+   "title": "WorldTickMisc 하위 작업 상세 추적",
+   "why": "프레임 시간이 256.44ms인 구간에서 WorldTickMisc가 168.86ms로 증가했지만 원인이 특정되지 않아 우선 상세 트레이스로 분해해야 합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 168.86ms로 크게 늘었지만 TickActors 등 확인한 개별 틱 열은 증가하지 않아 원인을 특정할 근거가 부족합니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 168.86,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 0.09,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "WorldTickMisc의 하위 작업을 상세 트레이스로 나눠 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 256.44
+    }
+   ]
+  },
+  {
+   "title": "LabUnit 액터 틱 비용과 활성화 조건 최적화",
+   "why": "프레임 시간이 22.48ms인 상태가 160프레임 이어졌고 TickActors가 20.12ms로 증가해 지속적인 병목을 줄일 필요가 있습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 22.47ms로 평소 2.27ms보다 크고, 실제 작업인 TickActors가 20.12ms로 평소 0.09ms보다 크게 늘었습니다. LabUnit 틱 수도 2800으로 평소 0에서 증가해 액터 틱이 병목의 근거로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 22.47,
+       "baseline": 2.27
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 20.12,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 2800.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit의 틱 로직과 틱 활성화 조건을 확인하고, 틱별 실행 비용 및 불필요한 틱을 줄일 여지가 있는지 프로파일링하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 160,
+     "frame_ms": 22.48
+    }
+   ]
+  },
+  {
+   "title": "렌더링 Visibility 대기와 GPU 작업 원인 확인",
+   "why": "프레임 시간이 19.6ms인 상태가 202프레임 이어졌지만 대기 원인과 실제 렌더링 부하의 구체적 요인은 아직 특정되지 않았습니다.",
+   "findings": [
+    {
+     "id": "F4",
+     "segment_id": "S3",
+     "cause": "unknown",
+     "explanation": "RenderThreadTime 증가의 대부분은 기다림 열에 나타나고, 실제 작업 열과 GPU 열도 증가했지만 이를 draw_calls·shadows_lights·resolution_post 중 하나로 특정할 근거는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "RenderThreadTime",
+       "segment": 19.58,
+       "baseline": 5.95
+      },
+      {
+       "column": "Exclusive/RenderThread/EventWait/Visibility",
+       "segment": 14.79,
+       "baseline": 2.86
+      },
+      {
+       "column": "Exclusive/RenderThread/RDG",
+       "segment": 0.9,
+       "baseline": 0.28
+      },
+      {
+       "column": "Exclusive/RenderThread/InitViews_Scene",
+       "segment": 0.67,
+       "baseline": 0.17
+      },
+      {
+       "column": "GPUTime",
+       "segment": 6.89,
+       "baseline": 4.27
+      },
+      {
+       "column": "GPU/BeginOcclusionTests",
+       "segment": 1.89,
+       "baseline": 0.29
+      },
+      {
+       "column": "GPU/Basepass",
+       "segment": 0.73,
+       "baseline": 0.15
+      }
+     ],
+     "next_check": "RHI/DrawCalls와 주요 DrawCall 열, 해상도·후처리 열을 평소 값과 비교하고 Visibility 대기를 유발한 작업을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 202,
+     "frame_ms": 19.6
+    }
+   ]
+  },
+  {
+   "title": "TSR 해상도·업스케일 설정 점검",
+   "why": "프레임 시간이 21.34ms인 구간이 100프레임 이어졌고 Temporal Super Resolution이 12.45ms로 증가했습니다.",
+   "findings": [
+    {
+     "id": "F5",
+     "segment_id": "S4",
+     "cause": "resolution_post",
+     "explanation": "GPU Temporal Super Resolution 시간이 크게 증가해 화면 해상도·후처리 계열 부하가 주된 원인 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 12.45,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "해당 구간의 출력 해상도와 TSR 업스케일 설정이 평소와 달라졌는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 21.34
+    }
+   ]
+  },
+  {
+   "title": "조명 및 SSAO 작업량 점검",
+   "why": "프레임 시간이 21.34ms인 구간이 100프레임 이어졌고 GPU 조명과 SSAO 시간이 평소보다 증가했습니다.",
+   "findings": [
+    {
+     "id": "F6",
+     "segment_id": "S4",
+     "cause": "shadows_lights",
+     "explanation": "GPU 조명 및 SSAO 작업 시간도 평소보다 늘어 조명·음영 계열 부하가 추가로 관찰됩니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.78,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.3,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "해당 구간의 조명 및 SSAO 설정·작업량 변화를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 21.34
+    }
+   ]
+  }
+ ],
+ "tool_calls": 22,
+ "usage": {
+  "input": 38864,
+  "cached": 26161,
+  "output": 6028
+ },
+ "cost": 0.00454591,
+ "seconds": 25.127205848693848,
+ "capture": "capture_h",
+ "repeat": 2,
+ "score": {
+  "planted": 4,
+  "found": 3,
+  "wrong": 1,
+  "missed": [
+   [
+    "S3",
+    "draw_calls"
+   ]
+  ],
+  "extra": [
+   [
+    "S4",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 17,
+  "evidence": 17
+ }
+}

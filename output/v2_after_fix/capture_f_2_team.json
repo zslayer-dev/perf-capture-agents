@@ -1,0 +1,280 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 299,
+   "last": 498
+  },
+  {
+   "id": "S2",
+   "first": 802,
+   "last": 1001
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 병목 후보 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 top_changes로 S1의 주요 변화를 확인한다. 게임 스레드 기여 열을 살펴보고, 필요하면 find_columns와 column_stats로 세부 항목을 좁힌 뒤 events로 시점이 맞는지 확인한다. 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 관련 근거가 있는지 점검하되, 확인 전에는 원인을 단정하지 않는다.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 렌더링 및 GPU 병목 후보 확인",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "먼저 top_changes로 S2의 주요 변화를 확인한다. 렌더 스레드와 GPU 관련 기여 열을 살펴보고, 필요하면 find_columns와 column_stats로 세부 항목을 좁힌 뒤 events로 시점이 맞는지 확인한다. 드로콜·그림자와 조명·화면 해상도와 후처리 관련 근거가 있는지 점검하되, 확인 전에는 원인을 단정하지 않는다.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 크게 늘었고, 액터 틱 열도 평소보다 크게 증가해 주요 병목 후보로 보입니다. 렌더 스레드의 대기는 기다린 시간으로 보고 원인에서 제외했습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.46,
+       "baseline": 2.33
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "개별 액터 틱 기여도와 이벤트 시점을 확인해 증가를 일으킨 틱을 좁히세요."
+    }
+   ],
+   "not_found": "애니메이션·물리·가비지 컬렉션·로딩이 원인인지는 구간별 수치와 이벤트를 확인하지 못해 판단할 근거가 없습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5082,
+    "cached": 2851,
+    "output": 670
+   },
+   "start": 4.12487530708313,
+   "end": 11.706458568572998
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 GPU 병목에 기여한 화면 해상도·후처리 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "GPU 캡처에서 TSR 실행 시간과 동적 해상도 설정을 확인하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO가 함께 증가해 조명·화면 공간 효과 비용이 커진 후보입니다. 그림자 전용 지표는 증가하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GPU 캡처에서 조명 및 SSAO 패스별 비용을 확인하고, 활성 조명 구성을 점검하세요."
+    }
+   ],
+   "not_found": "RHI/DrawCalls는 907.0으로 평소와 같아 드로콜 증가 원인은 확인되지 않았습니다. 렌더 스레드의 대기·StartDelay는 원인으로 판단하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10580,
+    "cached": 7762,
+    "output": 1337
+   },
+   "start": 4.144426345825195,
+   "end": 17.487224578857422
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.14319610595703125,
+   "end": 4.123873233795166,
+   "usage": {
+    "input": 754,
+    "cached": 0,
+    "output": 674
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 17.489225387573242,
+   "end": 20.9638774394989,
+   "usage": {
+    "input": 949,
+    "cached": 0,
+    "output": 486
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용 증가 원인 좁히기",
+   "why": "200프레임 동안 이어졌고 보고된 프레임 시간이 19.46ms로 가장 높아 우선 확인합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 크게 늘었고, 액터 틱 열도 평소보다 크게 증가해 주요 병목 후보로 보입니다. 렌더 스레드의 대기는 기다린 시간으로 보고 원인에서 제외했습니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 19.46,
+       "baseline": 2.33
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "개별 액터 틱 기여도와 이벤트 시점을 확인해 증가를 일으킨 틱을 좁히세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 19.46
+    }
+   ]
+  },
+  {
+   "title": "TSR 및 동적 해상도 비용 점검",
+   "why": "200프레임 동안 이어졌으며, 보고된 프레임 시간은 18.67ms이고 TSR 비용 증가가 확인됐습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 GPU 병목에 기여한 화면 해상도·후처리 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "GPU 캡처에서 TSR 실행 시간과 동적 해상도 설정을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  },
+  {
+   "title": "조명 및 SSAO 패스 비용 점검",
+   "why": "200프레임 동안 이어졌으며, 보고된 프레임 시간은 18.67ms입니다. 그림자 전용 지표는 증가하지 않았습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights와 GPU/SSAO가 함께 증가해 조명·화면 공간 효과 비용이 커진 후보입니다. 그림자 전용 지표는 증가하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.09,
+       "baseline": 0.14
+      },
+      {
+       "column": "DrawCall/ShadowDepths",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GPU 캡처에서 조명 및 SSAO 패스별 비용을 확인하고, 활성 조명 구성을 점검하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "usage": {
+  "input": 17365,
+  "cached": 10613,
+  "output": 3167
+ },
+ "cost": 0.00236483,
+ "seconds": 20.964876651763916,
+ "capture": "capture_f",
+ "repeat": 2,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 7,
+  "evidence": 7
+ }
+}

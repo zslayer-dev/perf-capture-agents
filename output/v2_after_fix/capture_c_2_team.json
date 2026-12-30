@@ -1,0 +1,198 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 842,
+   "last": 1021
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 렌더링·GPU 구간 원인 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 RenderThreadTime과 GPUTime의 변화와 관련 열을 확인하세요. 요약값은 FrameTime 25.2ms(기준 6.2ms), RenderThreadTime 25.22ms(기준 6.19ms), GPUTime 23.76ms(기준 4.33ms)입니다. draw_calls, shadows_lights, resolution_post 관련 지표를 살펴보고, 이름에 Wait·Idle·StartDelay가 있는 열은 원인으로 보지 말고 실제 작업 시간과 구분하세요. 근거가 확인될 때만 원인을 분류하세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 GPU 시간 증가의 주요 원인 후보입니다. DrawSceneCommand_StartDelay와 EventWait 계열은 기다린 시간이라 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.76,
+       "baseline": 4.33
+      }
+     ],
+     "next_check": "Temporal Super Resolution 설정과 이 구간의 화면 해상도·업스케일링 설정을 비교해 비용 증가 원인을 확인하세요."
+    },
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 작업 시간이 평소보다 늘어 조명 처리 비용이 추가 원인 후보입니다. 드로콜 수는 동일하고 RenderShadows 시간도 증가하지 않아 드로콜이나 그림자 렌더링 증가로 보기는 어렵습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 907.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      }
+     ],
+     "next_check": "해당 구간의 활성 조명과 GPU 조명 패스를 평소 구간과 비교해 증가한 조명 비용을 확인하세요."
+    }
+   ],
+   "not_found": "드로콜 증가 근거는 없습니다. RenderThreadTime 증가분은 대기 시간 계열 지표가 크게 늘어난 것만으로 렌더 스레드의 실제 작업 원인이라고 판단하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 9239,
+    "cached": 5957,
+    "output": 1561
+   },
+   "start": 3.7744266986846924,
+   "end": 16.846312046051025
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.45605921745300293,
+   "end": 3.7744266986846924,
+   "usage": {
+    "input": 608,
+    "cached": 0,
+    "output": 514
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 16.847312211990356,
+   "end": 19.41540503501892,
+   "usage": {
+    "input": 798,
+    "cached": 0,
+    "output": 349
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "Temporal Super Resolution 비용 증가 점검",
+   "why": "S1의 180프레임 구간에서 frame_ms가 25.2이며, GPU/TemporalSuperResolution이 기준 2.09에서 14.49로 증가해 우선 확인합니다. 상태는 점검 통과입니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution이 평소보다 크게 늘어 GPU 시간 증가의 주요 원인 후보입니다. DrawSceneCommand_StartDelay와 EventWait 계열은 기다린 시간이라 원인으로 보지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.76,
+       "baseline": 4.33
+      }
+     ],
+     "next_check": "Temporal Super Resolution 설정과 이 구간의 화면 해상도·업스케일링 설정을 비교해 비용 증가 원인을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  },
+  {
+   "title": "GPU 조명 처리 비용 점검",
+   "why": "같은 S1의 180프레임 구간에서 조명 비용도 기준 0.21에서 2.06으로 증가했지만, F1보다 증가 폭이 작아 다음 순위로 둡니다. 상태는 점검 통과입니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 작업 시간이 평소보다 늘어 조명 처리 비용이 추가 원인 후보입니다. 드로콜 수는 동일하고 RenderShadows 시간도 증가하지 않아 드로콜이나 그림자 렌더링 증가로 보기는 어렵습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 907.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      }
+     ],
+     "next_check": "해당 구간의 활성 조명과 GPU 조명 패스를 평소 구간과 비교해 증가한 조명 비용을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 180,
+     "frame_ms": 25.2
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "usage": {
+  "input": 10645,
+  "cached": 5957,
+  "output": 2424
+ },
+ "cost": 0.00174037,
+ "seconds": 19.41540503501892,
+ "capture": "capture_c",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 5,
+  "evidence": 5
+ }
+}

@@ -1,0 +1,526 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 149,
+   "last": 248
+  },
+  {
+   "id": "S2",
+   "first": 332,
+   "last": 431
+  },
+  {
+   "id": "S3",
+   "first": 519,
+   "last": 519
+  },
+  {
+   "id": "S4",
+   "first": 619,
+   "last": 720
+  },
+  {
+   "id": "S5",
+   "first": 799,
+   "last": 898
+  },
+  {
+   "id": "S6",
+   "first": 1002,
+   "last": 1101
+  }
+ ],
+ "tasks": [
+  {
+   "title": "게임 스레드 지연 구간: S1, S5",
+   "segment_ids": [
+    "S1",
+    "S5"
+   ],
+   "instruction": "먼저 게임 스레드의 CPU 프로파일러 세부 항목을 확인하고, 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 중 어느 항목이 시간을 차지하는지 조사하세요. 현재 요약만으로는 원인을 판단할 수 없습니다. 근거 수치: S1 FrameTime 24.59ms, GameThreadTime 24.6ms; S5 FrameTime 21.31ms, GameThreadTime 21.31ms.",
+   "id": "T1"
+  },
+  {
+   "title": "렌더 스레드와 GPU 지연 구간: S2, S6",
+   "segment_ids": [
+    "S2",
+    "S6"
+   ],
+   "instruction": "렌더 스레드와 GPU 프로파일러 세부 항목을 먼저 대조해 병목 위치를 확인하세요. 드로콜, 그림자와 조명, 화면 해상도와 후처리 중 어느 영역에 근거가 있는지 살펴보고, 원인은 세부 측정으로 확인되기 전까지 단정하지 마세요. 근거 수치: S2 FrameTime 24.74ms, RenderThreadTime 24.73ms, GPUTime 23.41ms; S6 FrameTime 20.17ms, RenderThreadTime 20.17ms, GPUTime 18.93ms.",
+   "id": "T2"
+  },
+  {
+   "title": "단일 프레임 게임 스레드 급증: S3",
+   "segment_ids": [
+    "S3"
+   ],
+   "instruction": "먼저 해당 프레임의 게임 스레드 트레이스와 hitch 세부 항목을 확인하세요. 가비지 컬렉션, 로딩 또는 기타 게임 스레드 작업이 있었는지 조사하되, 요약 수치만으로 원인을 특정하지 마세요. 근거 수치: FrameTime 267.92ms, GameThreadTime 266.22ms.",
+   "id": "T3"
+  },
+  {
+   "title": "렌더 스레드 지연 구간: S4",
+   "segment_ids": [
+    "S4"
+   ],
+   "instruction": "먼저 렌더 스레드의 CPU 프로파일러 세부 항목을 확인하고, 드로콜이나 그림자와 조명 관련 작업이 시간을 차지하는지 살펴보세요. GPUTime도 기준값보다 높으므로 GPU 세부 측정과 함께 비교하되, 원인을 단정하지 마세요. 근거 수치: FrameTime 19.85ms, RenderThreadTime 19.82ms, GPUTime 6.71ms.",
+   "id": "T4"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors가 평소보다 크게 늘어 액터 틱이 지연의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.98,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "개별 액터의 틱 비용과 틱이 활성화된 액터 수를 확인하세요."
+    },
+    {
+     "segment_id": "S5",
+     "cause": "unknown",
+     "explanation": "구간별 게임 스레드 세부 프로파일 값을 확인하지 못해 원인을 판단할 근거가 부족합니다.",
+     "evidence": [],
+     "next_check": "S5의 게임 스레드 CPU 세부 항목을 확인해 틱·애니메이션·물리·GC·로딩 비용을 비교하세요."
+    }
+   ],
+   "not_found": "S5의 세부 프로파일 값",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 6497,
+    "cached": 3440,
+    "output": 1313
+   },
+   "start": 6.01029109954834,
+   "end": 16.478079080581665
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "렌더 스레드와 GPU가 함께 지연된 구간이지만, 드로콜·그림자/조명·후처리의 세부 수치가 없어 병목 영역을 구분할 수 없습니다.",
+     "evidence": [],
+     "next_check": "S2의 RHI/DrawCalls, DrawCall/ShadowDepths·DrawCall/Lights, GPU/RenderDeferredLighting·GPU/Postprocessing·GPU/TemporalSuperResolution을 평소 값과 대조하세요."
+    },
+    {
+     "segment_id": "S6",
+     "cause": "unknown",
+     "explanation": "렌더 스레드와 GPU가 함께 지연된 구간이지만, 드로콜·그림자/조명·후처리의 세부 수치가 없어 병목 영역을 구분할 수 없습니다.",
+     "evidence": [],
+     "next_check": "S6의 RHI/DrawCalls, DrawCall/ShadowDepths·DrawCall/Lights, GPU/RenderDeferredLighting·GPU/Postprocessing·GPU/TemporalSuperResolution을 평소 값과 대조하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 6220,
+    "cached": 3628,
+    "output": 977
+   },
+   "start": 6.024308919906616,
+   "end": 14.661811590194702
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S3",
+     "cause": "garbage_collection",
+     "explanation": "프레임 519에 GC 이벤트가 기록됐고 GC/Count가 1로 증가했으며, 가비지 컬렉션에 65.96ms가 소요되어 게임 스레드 hitch의 한 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.96,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 15.57,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 로그와 상세 트레이스를 확인해 해당 수집이 전체 GC였는지, 어떤 작업이 시간을 차지했는지 확인하세요."
+    },
+    {
+     "segment_id": "S3",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 182.37ms로 크게 늘었지만 이 집계만으로는 액터 틱 등 구체적인 작업을 특정할 수 없습니다. 로딩 지표는 증가하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 182.37,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 0.01,
+       "baseline": 0.01
+      },
+      {
+       "column": "FileIO/GameThread/AsyncLoadingTime",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LevelStreaming/NumLevelsLoading",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 519의 게임 스레드 상세 트레이스에서 WorldTickMisc 아래의 하위 작업을 확인하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 7528,
+    "cached": 4769,
+    "output": 1273
+   },
+   "start": 6.037912607192993,
+   "end": 18.009252786636353
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S4",
+     "cause": "draw_calls",
+     "explanation": "RHI 드로콜 수와 GPU의 오클루전·베이스패스 비용이 기준보다 크게 높아 드로콜 관련 작업이 기여했을 가능성이 있습니다. 다만 렌더 스레드 지연 중 Visibility 대기가 커서 전체 지연을 드로콜만으로 단정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "GPU/BeginOcclusionTests",
+       "segment": 1.89,
+       "baseline": 0.29
+      },
+      {
+       "column": "GPU/Basepass",
+       "segment": 0.73,
+       "baseline": 0.15
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 19.82,
+       "baseline": 5.91
+      },
+      {
+       "column": "Exclusive/RenderThread/EventWait/Visibility",
+       "segment": 14.94,
+       "baseline": 2.81
+      }
+     ],
+     "next_check": "렌더 스레드의 드로콜 제출 및 Visibility 작업을 세부 프로파일링하고, 그림자·조명 패스의 실제 비용도 별도로 확인하세요."
+    }
+   ],
+   "not_found": "그림자·조명 작업의 비용이 높다는 직접 근거와 렌더 스레드의 비대기 CPU 작업 세부 비용은 확인되지 않아 원인으로 분류하지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 9966,
+    "cached": 6474,
+    "output": 1932
+   },
+   "start": 6.052930116653442,
+   "end": 20.437633991241455
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T3",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T4",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.1332564353942871,
+   "end": 6.009293079376221,
+   "usage": {
+    "input": 1309,
+    "cached": 1306,
+    "output": 1196
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 20.43962836265564,
+   "end": 27.280235290527344,
+   "usage": {
+    "input": 1745,
+    "cached": 0,
+    "output": 1322
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "S3 프레임 519 GC hitch 조사",
+   "why": "267.92ms의 단일 프레임 hitch에서 GC 비용이 65.96ms로 기록돼, 먼저 GC 로그와 상세 트레이스를 확인해야 합니다.",
+   "findings": [
+    {
+     "id": "F5",
+     "segment_id": "S3",
+     "cause": "garbage_collection",
+     "explanation": "프레임 519에 GC 이벤트가 기록됐고 GC/Count가 1로 증가했으며, 가비지 컬렉션에 65.96ms가 소요되어 게임 스레드 hitch의 한 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/GarbageCollection",
+       "segment": 65.96,
+       "baseline": 0.0
+      },
+      {
+       "column": "Exclusive/GameThread/GarbageCollectionFull",
+       "segment": 15.57,
+       "baseline": 0.0
+      },
+      {
+       "column": "GC/Count",
+       "segment": 1.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "GC 로그와 상세 트레이스를 확인해 해당 수집이 전체 GC였는지, 어떤 작업이 시간을 차지했는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 267.92
+    }
+   ]
+  },
+  {
+   "title": "S3 프레임 519 WorldTickMisc 하위 작업 확인",
+   "why": "같은 267.92ms 프레임에서 WorldTickMisc가 182.37ms로 늘었지만 구체적 원인이 특정되지 않았습니다.",
+   "findings": [
+    {
+     "id": "F6",
+     "segment_id": "S3",
+     "cause": "unknown",
+     "explanation": "WorldTickMisc가 182.37ms로 크게 늘었지만 이 집계만으로는 액터 틱 등 구체적인 작업을 특정할 수 없습니다. 로딩 지표는 증가하지 않았습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/WorldTickMisc",
+       "segment": 182.37,
+       "baseline": 0.09
+      },
+      {
+       "column": "Exclusive/GameThread/AsyncLoading",
+       "segment": 0.01,
+       "baseline": 0.01
+      },
+      {
+       "column": "FileIO/GameThread/AsyncLoadingTime",
+       "segment": 0.0,
+       "baseline": 0.0
+      },
+      {
+       "column": "LevelStreaming/NumLevelsLoading",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "프레임 519의 게임 스레드 상세 트레이스에서 WorldTickMisc 아래의 하위 작업을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 1,
+     "frame_ms": 267.92
+    }
+   ]
+  },
+  {
+   "title": "S2·S6 렌더·GPU 세부 병목 비교",
+   "why": "각각 100프레임 이어진 지연이며 두 구간 모두 드로콜·그림자/조명·후처리 세부 수치 확인이 필요합니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "unknown",
+     "explanation": "렌더 스레드와 GPU가 함께 지연된 구간이지만, 드로콜·그림자/조명·후처리의 세부 수치가 없어 병목 영역을 구분할 수 없습니다.",
+     "evidence": [],
+     "next_check": "S2의 RHI/DrawCalls, DrawCall/ShadowDepths·DrawCall/Lights, GPU/RenderDeferredLighting·GPU/Postprocessing·GPU/TemporalSuperResolution을 평소 값과 대조하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 24.74
+    },
+    {
+     "id": "F4",
+     "segment_id": "S6",
+     "cause": "unknown",
+     "explanation": "렌더 스레드와 GPU가 함께 지연된 구간이지만, 드로콜·그림자/조명·후처리의 세부 수치가 없어 병목 영역을 구분할 수 없습니다.",
+     "evidence": [],
+     "next_check": "S6의 RHI/DrawCalls, DrawCall/ShadowDepths·DrawCall/Lights, GPU/RenderDeferredLighting·GPU/Postprocessing·GPU/TemporalSuperResolution을 평소 값과 대조하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 20.17
+    }
+   ]
+  },
+  {
+   "title": "게임 스레드 액터 틱 비용 점검",
+   "why": "100프레임 동안 24.59ms였고, TickActors 증가가 지연의 주요 원인으로 분석됐습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드의 TickActors가 평소보다 크게 늘어 액터 틱이 지연의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.98,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "개별 액터의 틱 비용과 틱이 활성화된 액터 수를 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 24.59
+    }
+   ]
+  },
+  {
+   "title": "S5 게임 스레드 세부 항목 확인",
+   "why": "100프레임 동안 21.31ms였지만 세부 프로파일이 없어 게임 스레드 병목을 판단할 근거가 부족합니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S5",
+     "cause": "unknown",
+     "explanation": "구간별 게임 스레드 세부 프로파일 값을 확인하지 못해 원인을 판단할 근거가 부족합니다.",
+     "evidence": [],
+     "next_check": "S5의 게임 스레드 CPU 세부 항목을 확인해 틱·애니메이션·물리·GC·로딩 비용을 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 100,
+     "frame_ms": 21.31
+    }
+   ]
+  },
+  {
+   "title": "S4 드로콜 제출 및 Visibility 작업 프로파일링",
+   "why": "102프레임 동안 19.85ms였고 드로콜 관련 비용 증가가 관측됐지만 Visibility 대기도 커 원인을 함께 확인해야 합니다.",
+   "findings": [
+    {
+     "id": "F7",
+     "segment_id": "S4",
+     "cause": "draw_calls",
+     "explanation": "RHI 드로콜 수와 GPU의 오클루전·베이스패스 비용이 기준보다 크게 높아 드로콜 관련 작업이 기여했을 가능성이 있습니다. 다만 렌더 스레드 지연 중 Visibility 대기가 커서 전체 지연을 드로콜만으로 단정할 수 없습니다.",
+     "evidence": [
+      {
+       "column": "RHI/DrawCalls",
+       "segment": 15715.0,
+       "baseline": 907.0
+      },
+      {
+       "column": "GPU/BeginOcclusionTests",
+       "segment": 1.89,
+       "baseline": 0.29
+      },
+      {
+       "column": "GPU/Basepass",
+       "segment": 0.73,
+       "baseline": 0.15
+      },
+      {
+       "column": "RenderThreadTime",
+       "segment": 19.82,
+       "baseline": 5.91
+      },
+      {
+       "column": "Exclusive/RenderThread/EventWait/Visibility",
+       "segment": 14.94,
+       "baseline": 2.81
+      }
+     ],
+     "next_check": "렌더 스레드의 드로콜 제출 및 Visibility 작업을 세부 프로파일링하고, 그림자·조명 패스의 실제 비용도 별도로 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 102,
+     "frame_ms": 19.85
+    }
+   ]
+  }
+ ],
+ "tool_calls": 24,
+ "usage": {
+  "input": 33265,
+  "cached": 19617,
+  "output": 8013
+ },
+ "cost": 0.005567470000000001,
+ "seconds": 27.280235290527344,
+ "capture": "capture_g",
+ "repeat": 1,
+ "score": {
+  "planted": 6,
+  "found": 3,
+  "wrong": 0,
+  "missed": [
+   [
+    "S2",
+    "resolution_post"
+   ],
+   [
+    "S5",
+    "actor_tick"
+   ],
+   [
+    "S6",
+    "resolution_post"
+   ]
+  ],
+  "extra": [],
+  "evidence_ok": 13,
+  "evidence": 13
+ }
+}

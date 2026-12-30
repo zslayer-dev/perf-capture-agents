@@ -1,0 +1,88 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "S1: TSR·후처리 GPU 비용 낮추기",
+   "why": "180프레임 동안 예산을 넘은 구간에서 TSR 비용이 크게 늘어 가장 먼저 점검할 효과입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "GPU/TemporalSuperResolution과 GPU/SSAO가 평소보다 증가해 화면 재구성·후처리 비용이 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.49,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      },
+      {
+       "column": "GPUTime",
+       "segment": 23.76,
+       "baseline": 4.33
+      }
+     ],
+     "next_check": "같은 장면에서 TSR 품질·내부 해상도와 SSAO 설정을 각각 낮춰 GPU 시간을 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "S1: GPU 조명 비용 최적화",
+   "why": "같은 180프레임 구간에서 GPU 조명 비용도 상승했으므로, 후처리 점검과 별도로 조명 구성을 확인해야 합니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights가 평소보다 증가했습니다. 다만 그림자 관련 렌더 스레드 값은 평소와 같아 조명 비용을 우선 조사하는 편이 타당합니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.21
+      },
+      {
+       "column": "Exclusive/RenderThread/RenderShadows",
+       "segment": 0.07,
+       "baseline": 0.07
+      },
+      {
+       "column": "LightCount/UpdatedShadowMaps",
+       "segment": 0.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "해당 장면의 활성 조명과 조명별 GPU 비용을 확인하고, 조명을 하나씩 비활성화해 비용 변화를 비교하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 6,
+ "budget": 6,
+ "usage": {
+  "input": 8110,
+  "cached": 6997,
+  "output": 1876
+ },
+ "cost": 0.00111927,
+ "seconds": 15.028201580047607,
+ "capture": "capture_c",
+ "repeat": 3,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

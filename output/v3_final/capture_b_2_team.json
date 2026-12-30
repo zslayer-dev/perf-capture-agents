@@ -1,0 +1,146 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 — 게임 스레드 병목 후보 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "게임 스레드 관련 열부터 확인하세요. top_changes 결과에서 프레임 시간 증가와 함께 변한 실제 작업 열을 살펴보고, Wait·Idle·StartDelay 열은 원인에서 제외하세요. 근거가 확인되기 전에는 원인을 단정하지 마세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "프레임 시간이 증가한 구간에서 게임 스레드의 TickActors 작업 시간이 크게 늘었고, LabUnit 틱 수도 함께 증가해 액터 틱이 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 24.04,
+       "baseline": 5.86
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit 액터별 틱 비용과 해당 구간에 틱이 급증한 이유를 프로파일링하세요."
+    }
+   ],
+   "not_found": "",
+   "error": "",
+   "tool_calls": 5,
+   "usage": {
+    "input": 12090,
+    "cached": 9495,
+    "output": 692
+   },
+   "start": 2.726120710372925,
+   "end": 15.78234338760376
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13155078887939453,
+   "end": 2.7251217365264893,
+   "usage": {
+    "input": 607,
+    "cached": 0,
+    "output": 334
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 15.783344030380249,
+   "end": 18.03056836128235,
+   "usage": {
+    "input": 588,
+    "cached": 0,
+    "output": 213
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "LabUnit 액터 틱 비용 및 급증 원인 프로파일링",
+   "why": "프레임 시간이 기준 5.86ms에서 24.04ms로 증가한 구간이 240프레임 이어졌고, TickActors도 21.55ms로 늘어 우선 점검이 필요합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "프레임 시간이 증가한 구간에서 게임 스레드의 TickActors 작업 시간이 크게 늘었고, LabUnit 틱 수도 함께 증가해 액터 틱이 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "FrameTime",
+       "segment": 24.04,
+       "baseline": 5.86
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "LabUnit 액터별 틱 비용과 해당 구간에 틱이 급증한 이유를 프로파일링하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.04
+    }
+   ]
+  }
+ ],
+ "tool_calls": 5,
+ "usage": {
+  "input": 13285,
+  "cached": 9495,
+  "output": 1239
+ },
+ "cost": 0.0010934500000000002,
+ "seconds": 18.03056836128235,
+ "capture": "capture_b",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 3,
+  "evidence": 3
+ }
+}

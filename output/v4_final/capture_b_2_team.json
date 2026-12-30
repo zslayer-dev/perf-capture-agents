@@ -1,0 +1,138 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 359,
+   "last": 598,
+   "kind": "slow"
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 병목 후보 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 S1의 top_changes를 확인하고, 게임 스레드에서 증가한 항목을 우선 조사하세요. 이후 관련 열을 찾아 column_stats와 events로 액터 틱, 애니메이션, 물리, 가비지 컬렉션, 로딩 중 어떤 작업이 구간의 지속적인 프레임 초과와 함께 변했는지 확인하세요. Wait, Idle, StartDelay 열은 원인으로 보지 말고, 근거가 확인되는 항목만 보고하세요.",
+   "id": "T1"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 늘어난 구간에서 TickActors가 21.55ms로 평소 0.09ms보다 크게 증가해, 액터 틱이 지속적인 프레임 초과의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.05,
+       "baseline": 2.29
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간을 세분화해 어떤 액터의 틱이 증가했는지 확인하세요."
+    }
+   ],
+   "not_found": "Physics(0.05 대 0.04), AsyncLoading(0.01 대 0.01), 물리 틱 카운트(각 1.0 대 1.0)에서는 뚜렷한 증가가 확인되지 않았습니다. 애니메이션·가비지 컬렉션 관련 변화와 이벤트 기록은 확인하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 8350,
+    "cached": 6500,
+    "output": 1253
+   },
+   "start": 3.277987241744995,
+   "end": 14.998861312866211
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.13504552841186523,
+   "end": 3.277987241744995,
+   "usage": {
+    "input": 683,
+    "cached": 0,
+    "output": 428
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 14.999863624572754,
+   "end": 16.82772946357727,
+   "usage": {
+    "input": 621,
+    "cached": 0,
+    "output": 165
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터별 틱 시간 세분화",
+   "why": "TickActors가 21.55ms로 기준 0.09ms보다 크게 늘어 지속적인 프레임 초과의 주요 원인으로 보이므로, 액터별 틱 시간을 확인합니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 늘어난 구간에서 TickActors가 21.55ms로 평소 0.09ms보다 크게 증가해, 액터 틱이 지속적인 프레임 초과의 주요 원인으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GameThreadTime",
+       "segment": 24.05,
+       "baseline": 2.29
+      },
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.55,
+       "baseline": 0.09
+      }
+     ],
+     "next_check": "액터별 틱 시간을 세분화해 어떤 액터의 틱이 증가했는지 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 240,
+     "frame_ms": 24.04
+    }
+   ]
+  }
+ ],
+ "llm_order_ok": null,
+ "tool_calls": 6,
+ "usage": {
+  "input": 9654,
+  "cached": 6500,
+  "output": 1846
+ },
+ "cost": 0.0013034000000000001,
+ "seconds": 16.82772946357727,
+ "capture": "capture_b",
+ "repeat": 2,
+ "score": {
+  "planted": 1,
+  "found": 1,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 2,
+  "evidence": 2
+ }
+}

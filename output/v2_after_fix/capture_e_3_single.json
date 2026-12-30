@@ -1,0 +1,102 @@
+{
+ "kind": "single",
+ "tickets": [
+  {
+   "title": "액터 틱 비용 줄이기",
+   "why": "243프레임 동안 지속된 구간에서 액터 틱이 가장 크게 증가해 우선 확인할 작업입니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "액터 틱 비용이 평소보다 크게 늘었고, 틱 처리량도 함께 증가했습니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 21.7,
+       "baseline": 0.09
+      },
+      {
+       "column": "Ticks/Total",
+       "segment": 3028.0,
+       "baseline": 28.0
+      },
+      {
+       "column": "Ticks/LabUnit",
+       "segment": 3000.0,
+       "baseline": 0.0
+      }
+     ],
+     "next_check": "틱을 발생시키는 액터를 찾아 불필요한 틱을 끄거나 업데이트 빈도를 낮추세요."
+    }
+   ]
+  },
+  {
+   "title": "TSR·후처리 비용 낮추기",
+   "why": "GPU 병목이 동반된 가운데 TSR 비용이 평소보다 크게 늘었고, 구간이 243프레임 이어졌습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "resolution_post",
+     "explanation": "Temporal Super Resolution 비용이 두드러지게 증가했고 SSAO 비용도 함께 상승했습니다.",
+     "evidence": [
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 14.33,
+       "baseline": 2.09
+      },
+      {
+       "column": "GPU/SSAO",
+       "segment": 1.46,
+       "baseline": 0.14
+      }
+     ],
+     "next_check": "TSR의 화면 비율·품질 설정과 SSAO를 각각 낮춰 GPU 시간이 어떻게 변하는지 비교하세요."
+    }
+   ]
+  },
+  {
+   "title": "조명 비용 점검",
+   "why": "조명 관련 GPU 비용도 평소보다 증가해, 243프레임 지속된 병목의 추가 원인으로 확인할 가치가 있습니다.",
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "shadows_lights",
+     "explanation": "GPU Lights 비용이 평소보다 늘어 조명 처리 부담이 커진 것으로 보입니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 2.06,
+       "baseline": 0.2
+      }
+     ],
+     "next_check": "조명별 GPU 비용과 그림자 설정을 비교해 비용이 큰 조명부터 품질이나 그림자 옵션을 조정하세요."
+    }
+   ]
+  }
+ ],
+ "tool_calls": 4,
+ "budget": 6,
+ "usage": {
+  "input": 5529,
+  "cached": 4234,
+  "output": 1689
+ },
+ "cost": 0.0010163400000000001,
+ "seconds": 12.236310482025146,
+ "capture": "capture_e",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S1",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 6,
+  "evidence": 6
+ }
+}

@@ -1,0 +1,250 @@
+{
+ "kind": "team",
+ "segments": [
+  {
+   "id": "S1",
+   "first": 299,
+   "last": 498
+  },
+  {
+   "id": "S2",
+   "first": 802,
+   "last": 1001
+  }
+ ],
+ "tasks": [
+  {
+   "title": "S1 게임 스레드 병목 후보 확인",
+   "segment_ids": [
+    "S1"
+   ],
+   "instruction": "먼저 top_changes로 S1의 주요 변화를 확인하세요. FrameTime과 GameThreadTime이 모두 19.46ms이고, GameThreadTime 기준선은 2.33ms입니다. 게임 스레드의 비대기 작업을 우선 살펴보고, 필요하면 column_stats, find_columns, events로 액터 틱·애니메이션·물리·가비지 컬렉션·로딩 관련 근거가 있는지 확인하세요. 기다림 열은 원인으로 취급하지 말고, 근거가 확인된 항목만 구분하세요.",
+   "id": "T1"
+  },
+  {
+   "title": "S2 렌더 스레드·GPU 병목 후보 확인",
+   "segment_ids": [
+    "S2"
+   ],
+   "instruction": "먼저 top_changes로 S2의 주요 변화를 확인하세요. RenderThreadTime은 18.67ms, GPUTime은 17.42ms이며, GameThreadTime은 2.12ms입니다. 렌더 스레드와 GPU 관련 비대기 작업을 우선 살펴보고, 필요하면 column_stats, find_columns, events로 드로콜·그림자와 조명·화면 해상도와 후처리 관련 근거가 있는지 확인하세요. 기다림 열은 원인으로 취급하지 말고, 근거가 확인된 항목만 구분하세요.",
+   "id": "T2"
+  }
+ ],
+ "runs": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 19.46ms로 늘어난 구간에서 액터 틱 작업도 크게 증가해 병목의 근거로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "액터별 틱 비용과 틱을 수행하는 액터 수를 프로파일링해 증가 원인을 확인하세요."
+    }
+   ],
+   "not_found": "애니메이션·물리·가비지 컬렉션·로딩 관련 원인은 확인되지 않았습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 5258,
+    "cached": 2905,
+    "output": 555
+   },
+   "start": 4.316806316375732,
+   "end": 11.299662351608276
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "feedback": [],
+   "findings": [
+    {
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU 시간이 17.42ms로 증가했고, Temporal Super Resolution 비용도 평소보다 크게 늘어 화면 해상도·후처리 경로가 GPU 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 17.42,
+       "baseline": 4.26
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR의 입력 해상도와 업스케일 설정을 확인하고, TSR을 끄거나 해상도를 낮춘 캡처와 비교하세요."
+    },
+    {
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 평소보다 증가해 조명 렌더링이 추가 GPU 비용 후보입니다. 그림자 비용 증가 자체는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "조명 수와 조명별 그림자 설정을 바꿔 캡처하고 GPU/Lights 및 그림자 관련 비용을 비교하세요."
+    }
+   ],
+   "not_found": "드로콜 증가 근거는 없습니다(RHI/DrawCalls는 907.0 대 907.0). RenderThread의 대기·StartDelay 증가는 원인으로 보지 않았으며, RenderThread의 비대기 작업 원인은 이 근거만으로 특정하지 못했습니다.",
+   "error": "",
+   "tool_calls": 6,
+   "usage": {
+    "input": 10675,
+    "cached": 7834,
+    "output": 1370
+   },
+   "start": 4.3348424434661865,
+   "end": 18.63115096092224
+  }
+ ],
+ "reviews": [
+  {
+   "task_id": "T1",
+   "attempt": 1,
+   "problems": []
+  },
+  {
+   "task_id": "T2",
+   "attempt": 1,
+   "problems": []
+  }
+ ],
+ "calls": [
+  {
+   "step": "plan",
+   "start": 0.14369535446166992,
+   "end": 4.316806316375732,
+   "usage": {
+    "input": 754,
+    "cached": 0,
+    "output": 724
+   }
+  },
+  {
+   "step": "synthesize",
+   "start": 18.63215208053589,
+   "end": 21.660901069641113,
+   "usage": {
+    "input": 874,
+    "cached": 0,
+    "output": 427
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "title": "액터 틱 비용과 액터 수 프로파일링",
+   "why": "200프레임 구간에서 프레임 시간이 19.46ms로 분석된 구간 중 가장 높습니다.",
+   "findings": [
+    {
+     "id": "F1",
+     "segment_id": "S1",
+     "cause": "actor_tick",
+     "explanation": "게임 스레드 시간이 19.46ms로 늘어난 구간에서 액터 틱 작업도 크게 증가해 병목의 근거로 확인됩니다.",
+     "evidence": [
+      {
+       "column": "Exclusive/GameThread/TickActors",
+       "segment": 16.96,
+       "baseline": 0.1
+      }
+     ],
+     "next_check": "액터별 틱 비용과 틱을 수행하는 액터 수를 프로파일링해 증가 원인을 확인하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 19.46
+    }
+   ]
+  },
+  {
+   "title": "TSR 입력 해상도·업스케일 설정 비교",
+   "why": "200프레임 구간에서 GPU 시간이 17.42ms로 증가했고 TSR 비용도 평소보다 높습니다.",
+   "findings": [
+    {
+     "id": "F2",
+     "segment_id": "S2",
+     "cause": "resolution_post",
+     "explanation": "GPU 시간이 17.42ms로 증가했고, Temporal Super Resolution 비용도 평소보다 크게 늘어 화면 해상도·후처리 경로가 GPU 병목 후보입니다.",
+     "evidence": [
+      {
+       "column": "GPUTime",
+       "segment": 17.42,
+       "baseline": 4.26
+      },
+      {
+       "column": "GPU/TemporalSuperResolution",
+       "segment": 10.73,
+       "baseline": 2.09
+      }
+     ],
+     "next_check": "TSR의 입력 해상도와 업스케일 설정을 확인하고, TSR을 끄거나 해상도를 낮춘 캡처와 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  },
+  {
+   "title": "조명 수와 조명별 그림자 설정 비교",
+   "why": "200프레임 구간에서 GPU/Lights 비용이 평소보다 높아 조명 렌더링을 확인할 필요가 있습니다.",
+   "findings": [
+    {
+     "id": "F3",
+     "segment_id": "S2",
+     "cause": "shadows_lights",
+     "explanation": "GPU/Lights 시간이 평소보다 증가해 조명 렌더링이 추가 GPU 비용 후보입니다. 그림자 비용 증가 자체는 확인되지 않았습니다.",
+     "evidence": [
+      {
+       "column": "GPU/Lights",
+       "segment": 1.53,
+       "baseline": 0.21
+      }
+     ],
+     "next_check": "조명 수와 조명별 그림자 설정을 바꿔 캡처하고 GPU/Lights 및 그림자 관련 비용을 비교하세요.",
+     "status": "점검 통과",
+     "problems": [],
+     "frames": 200,
+     "frame_ms": 18.67
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "usage": {
+  "input": 17561,
+  "cached": 10739,
+  "output": 3076
+ },
+ "cost": 0.00232759,
+ "seconds": 21.66189932823181,
+ "capture": "capture_f",
+ "repeat": 3,
+ "score": {
+  "planted": 2,
+  "found": 2,
+  "wrong": 1,
+  "missed": [],
+  "extra": [
+   [
+    "S2",
+    "shadows_lights"
+   ]
+  ],
+  "evidence_ok": 4,
+  "evidence": 4
+ }
+}

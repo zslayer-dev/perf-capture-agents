@@ -1,0 +1,25 @@
+{
+ "kind": "single",
+ "tickets": [],
+ "llm_order_ok": null,
+ "tool_calls": 0,
+ "budget": 0,
+ "usage": {
+  "input": 0,
+  "cached": 0,
+  "output": 0
+ },
+ "cost": 0.0,
+ "seconds": 0.14826321601867676,
+ "capture": "capture_a",
+ "repeat": 1,
+ "score": {
+  "planted": 0,
+  "found": 0,
+  "wrong": 0,
+  "missed": [],
+  "extra": [],
+  "evidence_ok": 0,
+  "evidence": 0
+ }
+}
