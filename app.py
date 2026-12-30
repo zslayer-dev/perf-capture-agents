@@ -57,9 +57,15 @@ def show_finding(f):
 
 def show_result(r):
     st.subheader("최적화 작업 목록")
-    if not r["tickets"]:
+    if not r["segments"]:
         st.success("예산을 넘은 구간이 없습니다. 워커를 부르지 않고 끝냈습니다.")
         return
+    done = {f["segment_id"] for t in r["tickets"] for f in t["findings"]}
+    left = [s["id"] for s in r["segments"] if s["id"] not in done]
+    if not r["tickets"]:
+        st.error(f"분석하지 못했습니다. 예산을 넘은 구간이 {len(left)}개 있지만({', '.join(left)}) 워커가 결과를 내지 못했습니다. 이유는 아래 실행 기록에 있습니다.")
+    elif left:
+        st.warning(f"분석하지 못한 구간: {', '.join(left)}. 아래 작업 목록에는 이 구간의 원인이 없습니다. 이유는 실행 기록에 있습니다.")
     for n, t in enumerate(r["tickets"], 1):
         with st.container(border=True):
             st.markdown(f"#### {n}. {t['title']}")

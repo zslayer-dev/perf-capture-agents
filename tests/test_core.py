@@ -111,6 +111,8 @@ def test_tools_report_bad_input(caps):
     ("EVENTS,FrameTime\n", "프레임 기록"),
     ("EVENTS,FrameTime\n[Platform],Windows\n", "프레임 기록"),
     ("name,price\napple,3\n", "FrameTime"),
+    ("EVENTS,FrameTime\n,16.6\n,abc\n", "숫자가 아닌"),
+    ("EVENTS,FrameTime\n,16.6\n,nan\n", "숫자가 아닌"),
 ])
 def test_unusable_csv_is_an_error(tmp_path, text, message):
     path = tmp_path / "bad.csv"
@@ -159,6 +161,41 @@ def test_failed_worker_does_not_stop_team():
     r = run_team(DATA / "capture_d.csv", fake_graph(work))
     assert [f["segment_id"] for t in r["tickets"] for f in t["findings"]] == ["H1"]
     assert sum(bool(x["error"]) for x in r["runs"]) == 2
+
+
+def screen(monkeypatch, result):
+    """데모 화면에서 "분석 실행"을 눌렀을 때 result가 나온 것처럼 꾸민다."""
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setattr("graph.run_team", lambda path: result)
+    at = AppTest.from_file(str(DATA.parent / "app.py"), default_timeout=60).run()
+    next(b for b in at.button if b.label == "분석 실행").click()
+    at.run()
+    assert not at.exception
+    return at
+
+
+def test_all_workers_failed_is_not_shown_as_clean(monkeypatch):
+    def work(cap, task, others, feedback):
+        raise RuntimeError("boom")
+    r = run_team(DATA / "capture_d.csv", fake_graph(work))
+    at = screen(monkeypatch, r)
+    assert r["tickets"] == [] and not at.success
+    assert any("분석하지 못했습니다" in e.value for e in at.error)
+
+
+def test_unanalyzed_segments_are_listed(monkeypatch):
+    def work(cap, task, others, feedback):
+        if task["segment_ids"] == ["S1"]:
+            raise RuntimeError("boom")
+        return WorkerReport(findings=[finding(cap, "H1", "garbage_collection", ("Exclusive/GameThread/GarbageCollection",))], not_found=""), U, 1
+    at = screen(monkeypatch, run_team(DATA / "capture_d.csv", fake_graph(work)))
+    assert any("분석하지 못한 구간" in w.value and "S1" in w.value and "H1" not in w.value for w in at.warning)
+
+
+def test_clean_capture_is_shown_as_clean(monkeypatch):
+    at = screen(monkeypatch, run_team(DATA / "capture_a.csv", fake_graph(None)))
+    assert at.success and not at.error and not at.warning
 
 
 def test_clean_capture_skips_llm():

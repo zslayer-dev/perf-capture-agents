@@ -1,5 +1,6 @@
 """캡처 CSV를 읽고, 예산을 넘은 구간과 통계를 계산한다. LLM을 쓰지 않는다."""
 import csv
+import math
 import statistics
 from dataclasses import dataclass
 
@@ -41,6 +42,9 @@ class Capture:
             raise ValueError("FrameTime 열이 없습니다")
         if not body:
             raise ValueError("프레임 기록이 없습니다")
+        at = header.index("FrameTime")
+        if not all(at < len(r) and _is_number(r[at]) for r in body):   # 0ms로 읽으면 느린 구간이 없는 것처럼 보인다
+            raise ValueError("FrameTime에 숫자가 아닌 값이 있습니다")
         self.events = []
         self.columns = {}
         for i, name in enumerate(header):
@@ -134,6 +138,13 @@ def order_tickets(cap, tickets):
 def _worst_hitch(cap, ticket):
     segments = [cap.segment(f["segment_id"]) for f in ticket["findings"]]
     return max((cap.value("FrameTime", s) for s in segments if s and s.kind == "hitch"), default=0)
+
+
+def _is_number(text):
+    try:
+        return math.isfinite(float(text))
+    except ValueError:
+        return False
 
 
 def _number(text):
