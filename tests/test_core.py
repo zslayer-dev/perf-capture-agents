@@ -106,6 +106,19 @@ def test_tools_report_bad_input(caps):
     assert "없는 열" in stats.invoke({"segment_id": "S1", "columns": ["Nope"]})
 
 
+@pytest.mark.parametrize("text, message", [
+    ("", "프레임 기록"),
+    ("EVENTS,FrameTime\n", "프레임 기록"),
+    ("EVENTS,FrameTime\n[Platform],Windows\n", "프레임 기록"),
+    ("name,price\napple,3\n", "FrameTime"),
+])
+def test_unusable_csv_is_an_error(tmp_path, text, message):
+    path = tmp_path / "bad.csv"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        Capture(path)
+
+
 def test_plan_is_repaired():
     t = [{"title": "a", "segment_ids": ["S1", "S9"], "instruction": ""}, {"title": "b", "segment_ids": ["S1"], "instruction": ""}]
     assert [x["segment_ids"] for x in normalize_tasks(t, ["S1", "S2"])] == [["S1"], ["S2"]]

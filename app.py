@@ -120,7 +120,7 @@ if upload:
 try:
     show_chart(path)
 except Exception as e:
-    st.error(f"언리얼 CSV 프로파일러 파일로 읽지 못했습니다: {type(e).__name__}")
+    st.error(f"언리얼 CSV 프로파일러 파일로 읽지 못했습니다: {e if isinstance(e, ValueError) else type(e).__name__}")
     st.stop()
 
 results = st.session_state.setdefault("results", {})

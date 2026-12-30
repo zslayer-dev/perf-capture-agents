@@ -30,11 +30,17 @@ class Segment:
 class Capture:
     def __init__(self, path):
         with open(path, encoding="utf-8-sig", errors="replace", newline="") as f:
-            rows = list(csv.reader(f))
+            rows = [r for r in csv.reader(f) if r]
+        if len(rows) < 2:
+            raise ValueError("프레임 기록이 없습니다")
         # 캡처 도중 새 열이 생기면 마지막 머리글 줄에만 모두 들어 있다
         header_at_end = rows[-1][:2] == ["[HasHeaderRowAtEnd]", "1"]
         header = rows[-2] if header_at_end else rows[0]
         body = [r for r in rows[1:] if r[:3] != header[:3] and not r[0].startswith("[")]
+        if "FrameTime" not in header:
+            raise ValueError("FrameTime 열이 없습니다")
+        if not body:
+            raise ValueError("프레임 기록이 없습니다")
         self.events = []
         self.columns = {}
         for i, name in enumerate(header):
